@@ -28,6 +28,7 @@ struct StringParams {
     float tuningErrorCents = 0.0f;   // how far the piano has drifted out of tune (random per key / string)
     float t60Scale = 1.0f;           // fundamental decay time multiplier
     float hfDamp = 0.55f;            // high-frequency loss multiplier (0.55: b3 of Chaigne & Askenfelt 1994, C4)
+    float bassLoss = 0.0f;           // extra loss of the bass upper partials (0 = off; 1 makes the bass short and plucked, koto-like)
     int   maxPoints = 256;           // spatial grid cap (quality/CPU trade-off)
     int   stringsMode = 0;           // 0 = real (1/2/3 strings), 1 = 1 string, 2 = up to 2 strings
     float bridgeCoupling = 0.0f;     // feedback of bridge motion into strings (sympathetic resonance)

@@ -589,6 +589,7 @@ static void tabStrings(App& app) {
     ImGui::SeparatorText(tr("減衰"));
     sliderF(tr("減衰時間 倍率"), &s.t60Scale, 0.1f, 4, "%.2f", tr("基音の T60 (残響時間) の倍率"));
     sliderF(tr("高域の損失"), &s.hfDamp, 0, 4, "%.2f", tr("周波数依存損失 (sigma1)。大きいほど高音が早く消える"));
+    sliderF(tr("低音の倍音の損失"), &s.bassLoss, 0, 2, "%.2f", tr("低音の高い倍音だけを早く減衰させる駒への損失。上げると弾いた弦のような短い音 (琴のよう) になります。0 で無効"));
     ImGui::SeparatorText(tr("数値計算"));
     sliderI(tr("最大格子点数"), &s.maxPoints, 16, 1024, tr("差分法の空間分割数の上限。大きいほど高精度だがCPU負荷増"));
     ImGui::SeparatorText(tr("共鳴"));

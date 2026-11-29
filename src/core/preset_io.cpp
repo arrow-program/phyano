@@ -27,7 +27,7 @@ void visit(Params& p, Visitor& v) {
     auto& s = p.str;
     v.f("str.a4Hz", s.a4Hz); v.f("str.stretch", s.stretch); v.f("str.tensionScale", s.tensionScale);
     v.f("str.inharmScale", s.inharmScale); v.f("str.unisonDetuneCents", s.unisonDetuneCents); v.f("str.tuningErrorCents", s.tuningErrorCents);
-    v.f("str.t60Scale", s.t60Scale); v.f("str.hfDamp", s.hfDamp); v.i("str.maxPoints", s.maxPoints);
+    v.f("str.t60Scale", s.t60Scale); v.f("str.hfDamp", s.hfDamp); v.f("str.bassLoss", s.bassLoss); v.i("str.maxPoints", s.maxPoints);
     v.i("str.stringsMode", s.stringsMode); v.f("str.bridgeCoupling", s.bridgeCoupling); v.b("str.sympathetic", s.sympathetic);
     v.f("str.unisonCoupling", s.unisonCoupling); v.f("str.longitudinal", s.longitudinal);
     v.b("str.twoPolarizations", s.twoPolarizations); v.f("str.polCoupling", s.polCoupling); v.f("str.polHammer", s.polHammer);

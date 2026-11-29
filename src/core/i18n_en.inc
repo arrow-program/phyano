@@ -406,3 +406,5 @@
 {"設定", "Settings"},
 {"起動時に更新を確認", "Check for updates at start-up"},
 {"更新を確認...", "Check for updates..."},
+{"低音の倍音の損失", "Bass overtone loss"},
+{"低音の高い倍音だけを早く減衰させる駒への損失。上げると弾いた弦のような短い音 (琴のよう) になります。0 で無効", "Extra bridge loss that makes only the upper partials of the bass die out early. Raising it gives a short, plucked (koto-like) sound. 0 = off"},

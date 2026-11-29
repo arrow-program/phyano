@@ -175,7 +175,7 @@ KeyPhysics computeKeyPhysics(int n, const Params& p) {
     // bass: the upper partials lose energy into the bridge much faster than the fundamental
     // (measured: C2 partial 3 decays ~6x faster than partial 1, the mid range is almost flat)
     static const CP linCp[] = {{0, 0.03f}, {15, 0.025f}, {27, 0.004f}, {39, 0.0f}, {87, 0.0f}};
-    k.lossLin = interpLin(linCp, fn);
+    k.lossLin = interpLin(linCp, fn) * sp.bassLoss;
     // how much of the string loss goes through the shared bridge (x StringParams::unisonCoupling):
     // the bass decays almost single-stage, the middle has the strongest double decay
     static const CP ucp[] = {{0, 0.25f}, {15, 0.25f}, {27, 0.7f}, {39, 0.88f}, {51, 0.8f}, {63, 0.7f}, {87, 0.7f}};

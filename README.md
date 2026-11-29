@@ -15,7 +15,7 @@ New releases are offered at start-up. You can turn this off under Settings > Che
 | Strings | The stiff, lossy string wave equation, solved with an explicit finite-difference scheme. The grid's dispersion is inverted so that the fundamental and inharmonicity come out exactly (within ±0.6 cent) |
 | Hammer | Nonlinear hysteretic felt (Stulov `F = K(x^p + α·d(x^p)/dt)`), with mass, free flight, rebound and backcheck. Per-key mass, stiffness and exponent start from Chaigne & Askenfelt. The stiffness is then calibrated against recordings to behave like played-in felt |
 | Hammer contact | A smooth weight across the felt's contact width (at least 2.5 grid cells). This avoids the numerical "plucked" treble that a single-node contact produces |
-| String losses | Each string has a fundamental decay plus losses that rise with frequency (f²). In the bass there is an extra loss into the bridge proportional to frequency, so partials 3–5 die out well before the fundamental |
+| String losses | Each string has a fundamental decay plus losses that rise with frequency (f²). An optional extra bass loss (`str.bassLoss`, off by default) shortens only the upper partials of the bass. Turning it up makes the bass short and plucked |
 | Unison coupling | The strings of one key share the bridge, modelled as a dashpot and coupled every sample. This gives double decay and beating (Weinreich 1977). How much loss goes through the bridge varies by key: the bass decays in almost one stage, the mid range has a strong double decay |
 | Two polarizations | Vertical and horizontal vibration for every string, coupled through a 2×2 bridge admittance [[Gv,Gc],[Gc,Gh]]. The horizontal motion rings longer |
 | Longitudinal waves | The tension modulation (EA/2)u_x² drives the string's longitudinal modes f_k = k·c_L/2L. These are the phantom partials of loud bass notes (Bank & Sujbert 2005) |
@@ -42,7 +42,7 @@ The model was calibrated against anechoic Steinway single notes from the Univers
 Known differences:
 - C4's 2nd partial is too strong (−12 dB recorded vs +1 dB here). This depends strongly on mic position.
 - The treble attack (C6–C7) is 15–20 dB too bright.
-- C2's 3rd partial decays too slowly (3.2 s recorded vs 8.5 s here). The finite-difference stability limit caps the loss.
+- The bass is more fundamental-heavy than the recording (C3's 2nd partial is +17 dB re the fundamental in the recording, about 0 dB here).
 
 ## Using it
 - **Grand / upright** (top left). The upright changes the string lengths, tension, decay and soundboard size. It also has crossed bass strings, radiates towards the back, and has vertical hammers and dampers.
