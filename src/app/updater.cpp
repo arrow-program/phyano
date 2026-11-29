@@ -1,5 +1,8 @@
 #include "updater.h"
 
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 #include <winhttp.h>
 
@@ -207,7 +210,7 @@ bool installUpdate(const std::wstring& zipPath, std::string& err) {
         const std::string src = narrow((work / L"files").wstring()), dst = narrow(installDir.wstring());
         f << "@echo off\r\nchcp 65001 >nul\r\n"
           << ":wait\r\n"
-          << "tasklist /FI \"PID eq " << pid << "\" 2>nul | find \"" << pid << "\" >nul && (timeout /t 1 /nobreak >nul & goto wait)\r\n"
+          << "tasklist /FI \"PID eq " << pid << "\" 2>nul | find \"" << pid << "\" >nul && (ping -n 2 127.0.0.1 >nul & goto wait)\r\n"
           << "robocopy \"" << src << "\" \"" << dst << "\" /E /R:5 /W:1 /NFL /NDL /NJH /NJS /NP >nul\r\n"
           << "start \"\" \"" << dst << "\\phyano.exe\"\r\n"
           << "rmdir /s /q \"" << src << "\"\r\n"
@@ -217,7 +220,10 @@ bool installUpdate(const std::wstring& zipPath, std::string& err) {
     STARTUPINFOW si{sizeof(si)};
     PROCESS_INFORMATION pi{};
     std::wstring c2 = L"cmd.exe /c \"\"" + script.wstring() + L"\"\"";
-    if (!CreateProcessW(nullptr, c2.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW | DETACHED_PROCESS, nullptr, nullptr, &si, &pi)) {
+    // leave any job object we run in (otherwise the helper may be killed together with us)
+    const DWORD flags = CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP;
+    if (!CreateProcessW(nullptr, c2.data(), nullptr, nullptr, FALSE, flags | CREATE_BREAKAWAY_FROM_JOB, nullptr, nullptr, &si, &pi) &&
+        !CreateProcessW(nullptr, c2.data(), nullptr, nullptr, FALSE, flags, nullptr, nullptr, &si, &pi)) {
         err = "cannot start the installer";
         return false;
     }
