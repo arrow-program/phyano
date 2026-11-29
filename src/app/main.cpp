@@ -198,7 +198,9 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR cmdLine, int) {
     app.irParams.room.W = -1;  // force initial IR computation
     r3d.focusPiano(app.params, 0);
     // command line: [file.mid] [--play] [--cam N] [--slow X]
+    //   [--export-video out.mp4 [--vstart S] [--vend S] [--vres 0-3] [--vfps N]]: write a video and exit
     bool autoPlay = false;
+    std::wstring videoOut;
     {
         int argc = 0;
         LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
@@ -211,12 +213,34 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR cmdLine, int) {
             else if (a == L"--upright") app.params.ham.pianoType = phy::PianoUpright;
             else if (a == L"--nolid") app.scene.showLid = false;
             else if (a == L"--detail") app.simpleMode = false;
+            else if (a == L"--export-video" && i + 1 < argc) videoOut = argv[++i];
+            else if (a == L"--vstart" && i + 1 < argc) app.videoStart = (float)_wtof(argv[++i]);
+            else if (a == L"--vend" && i + 1 < argc) app.videoEnd = (float)_wtof(argv[++i]);
+            else if (a == L"--vres" && i + 1 < argc) app.videoRes = _wtoi(argv[++i]);
+            else if (a == L"--vfps" && i + 1 < argc) app.videoFps = _wtoi(argv[++i]);
             else if (a.size() > 4 && a[0] != L'-') { app.loadMidi(a); loaded = true; }
         }
         LocalFree(argv);
         if (!loaded) app.loadDemo();
     }
     (void)cmdLine;
+    if (!videoOut.empty()) {
+        // headless video export (used for testing): same job the Export tab builds, run to the end
+        app.videoPath = videoOut;
+        app.startVideoExport();
+        if (app.videoThread.joinable()) app.videoThread.join();
+        const int exitCode = app.videoSt && app.videoSt->ok ? 0 : 1;
+        if (app.videoSt) {
+            FILE* f = _wfopen((videoOut + L".log").c_str(), L"wb");
+            if (f) { fprintf(f, "%s\n", app.videoSt->message.c_str()); fclose(f); }
+        }
+        app.shutdown();
+        ImGui_ImplDX11_Shutdown();
+        ImGui_ImplWin32_Shutdown();
+        ImGui::DestroyContext();
+        DestroyWindow(hwnd);
+        return exitCode;
+    }
 
     AudioOut audio;
     std::string err;

@@ -180,6 +180,36 @@ void App::startExport() {
     renderThread = std::thread([job, st] { renderSong(job, *st); });
 }
 
+static const int kVideoRes[][2] = {{1280, 720}, {1920, 1080}, {2560, 1440}, {3840, 2160}};
+
+void App::startVideoExport() {
+    auto song = engine->song();
+    if (!song) { status = tr("曲が読み込まれていません"); return; }
+    if (videoPath.empty()) {
+        videoPath = fileDialog(hwnd, true, L"MP4 (*.mp4)\0*.mp4\0", L"mp4");
+        if (videoPath.empty()) return;
+    }
+    if (videoThread.joinable()) videoThread.join();
+    videoSt = std::make_unique<RenderStatus>();
+    VideoJob job;
+    job.song = song;
+    job.params = params;
+    job.cam = renderer->cam;
+    job.scene = scene;
+    job.startSec = videoStart;
+    job.endSec = videoEnd;
+    job.prerollSec = videoPreroll;
+    job.tailSec = videoTail;
+    int ri = std::clamp(videoRes, 0, 3);
+    job.width = kVideoRes[ri][0];
+    job.height = kVideoRes[ri][1];
+    job.fps = videoFps;
+    job.supersample = videoSupersample;
+    job.outPath = videoPath;
+    RenderStatus* st = videoSt.get();
+    videoThread = std::thread([job, st] { exportVideo(job, *st); });
+}
+
 void App::startUpdateCheck(bool manual) {
     if (updState == UpdChecking || updState == UpdDownloading) return;
     if (updThread.joinable()) updThread.join();
@@ -295,6 +325,8 @@ void App::shutdown() {
     if (irThread.joinable()) irThread.join();
     if (renderSt) renderSt->cancel = true;
     if (renderThread.joinable()) renderThread.join();
+    if (videoSt) videoSt->cancel = true;
+    if (videoThread.joinable()) videoThread.join();
     midiIn.close();
 }
 
@@ -859,7 +891,76 @@ static void tabView(App& app) {
     ImGui::TextDisabled(tr("左ドラッグ: 回転 / 右ドラッグ: 移動 / ホイール: ズーム\n3Dの鍵盤をクリックで発音"));
 }
 
+static std::string mmss(double t) {
+    char b[32];
+    int m = (int)(t / 60);
+    snprintf(b, sizeof(b), "%d:%04.1f", m, t - m * 60);
+    return b;
+}
+
+static void tabExportVideo(App& app) {
+    ImGui::SeparatorText(tr("動画 (MP4)"));
+    ImGui::TextWrapped(tr("現在のカメラ視点の3D表示と物理シミュレーションの音を MP4 (H.264 + AAC) に書き出します。実時間ではなく1コマずつ計算するので、重い設定でもコマ落ちしません。"));
+    auto song = app.engine->song();
+    const float len = song ? (float)song->length : 0.0f;
+    if (!song) {
+        ImGui::TextDisabled(tr("曲が読み込まれていません"));
+        return;
+    }
+    if (app.videoEnd < 0 || app.videoEnd > len) app.videoEnd = len;
+    app.videoStart = std::clamp(app.videoStart, 0.0f, app.videoEnd);
+    const float now = app.haveFrame ? (float)app.frame.songTime : (float)app.engine->songTime();
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+    ImGui::SliderFloat(tr("開始 [s]"), &app.videoStart, 0, std::max(len, 0.01f), "%.2f");
+    tip(tr("書き出す区間の始め (曲の時刻)。Ctrl+クリックで数値入力"));
+    ImGui::SameLine();
+    if (ImGui::Button(tr("現在位置##vs"))) app.videoStart = std::min(now, app.videoEnd);
+    tip(tr("再生位置を開始にします"));
+    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
+    ImGui::SliderFloat(tr("終了 [s]"), &app.videoEnd, 0, std::max(len, 0.01f), "%.2f");
+    tip(tr("書き出す区間の終わり (曲の時刻)。ここで鍵盤を離し、後は余韻だけになります。Ctrl+クリックで数値入力"));
+    ImGui::SameLine();
+    if (ImGui::Button(tr("現在位置##ve"))) app.videoEnd = std::max(now, app.videoStart);
+    tip(tr("再生位置を終了にします"));
+    if (app.videoEnd < app.videoStart) app.videoEnd = app.videoStart;
+    if (ImGui::Button(tr("曲全体"))) { app.videoStart = 0; app.videoEnd = len; }
+    ImGui::SameLine();
+    const double dur = (app.videoEnd - app.videoStart) / std::max(0.05f, app.params.out.tempo) + app.videoTail;
+    ImGui::Text(tr("%s - %s  (動画の長さ %s)"), mmss(app.videoStart).c_str(), mmss(app.videoEnd).c_str(), mmss(dur).c_str());
+    ImGui::SliderFloat(tr("助走 [s]"), &app.videoPreroll, 0, 10, "%.1f");
+    tip(tr("開始より前から計算だけしておく時間。開始の時点で鳴っている音やペダルの響きが自然につながります"));
+    ImGui::SliderFloat(tr("終了後の余韻 [s]"), &app.videoTail, 0, 15, "%.1f");
+    tip(tr("終了の後に録る時間。最後の2秒でフェードアウトします"));
+    const char* resN[] = {"1280 x 720 (720p)", "1920 x 1080 (1080p)", "2560 x 1440 (1440p)", "3840 x 2160 (4K)"};
+    ImGui::Combo(tr("解像度"), &app.videoRes, resN, 4);
+    int fi = app.videoFps == 60 ? 2 : (app.videoFps == 24 ? 0 : 1);
+    const char* fpsN[] = {"24 fps", "30 fps", "60 fps"};
+    const int fpsV[] = {24, 30, 60};
+    if (ImGui::Combo(tr("フレームレート"), &fi, fpsN, 3)) app.videoFps = fpsV[fi];
+    ImGui::Checkbox(tr("アンチエイリアス (2倍で描画して縮小)"), &app.videoSupersample);
+    std::string p = app.videoPath.empty() ? tr("(未設定)") : toUtf8(app.videoPath);
+    ImGui::Text(tr("保存先: %s"), p.c_str());
+    if (ImGui::Button(tr("保存先を選ぶ...##video"))) {
+        auto np = fileDialog(app.hwnd, true, L"MP4 (*.mp4)\0*.mp4\0", L"mp4");
+        if (!np.empty()) app.videoPath = np;
+    }
+    ImGui::TextDisabled(tr("カメラ・表示設定は書き出し開始時のものを使います"));
+    bool running = app.videoSt && !app.videoSt->done;
+    if (!running) {
+        if (ImGui::Button(tr("動画の書き出し開始"), ImVec2(-1, 32))) app.startVideoExport();
+    } else {
+        if (ImGui::Button(tr("キャンセル##video"), ImVec2(-1, 32))) app.videoSt->cancel = true;
+    }
+    if (app.videoSt) {
+        char b[96];
+        snprintf(b, sizeof(b), tr("%.0f%%  (%.2f 倍速)"), app.videoSt->progress * 100, app.videoSt->speedX.load());
+        ImGui::ProgressBar(app.videoSt->progress, ImVec2(-1, 0), b);
+        ImGui::TextWrapped("%s", app.videoSt->message.c_str());
+    }
+}
+
 static void tabExport(App& app) {
+    ImGui::SeparatorText(tr("音声 (WAV)"));
     ImGui::TextWrapped(tr("読み込んだ曲を実時間より速くWAVへ書き出します。GPU モードでは全ての弦を GPU の計算シェーダで並列計算します。"));
     std::string p = app.exportPath.empty() ? tr("(未設定)") : toUtf8(app.exportPath);
     ImGui::Text(tr("保存先: %s"), p.c_str());
@@ -896,6 +997,7 @@ static void tabExport(App& app) {
         if (!app.renderSt->backend.empty()) ImGui::Text(tr("計算デバイス: %s"), app.renderSt->backend.c_str());
         ImGui::TextWrapped("%s", app.renderSt->message.c_str());
     }
+    tabExportVideo(app);
 }
 
 // ------------------------------------------------------------------ presets & simple mode

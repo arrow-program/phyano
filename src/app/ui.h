@@ -16,6 +16,7 @@
 #include "renderer3d.h"
 #include "settings.h"
 #include "updater.h"
+#include "video_export.h"
 
 struct App {
     phy::Params params;
@@ -51,6 +52,16 @@ struct App {
     int exportRate = 48000, exportBits = 24;
     bool exportGpu = true, exportNormalize = true;
     float exportTail = 4.0f;
+
+    // video export worker
+    std::unique_ptr<phy::RenderStatus> videoSt;
+    std::thread videoThread;
+    std::wstring videoPath;
+    float videoStart = 0, videoEnd = -1;   // song time [s]; end < 0 = end of the song
+    float videoPreroll = 3.0f, videoTail = 3.0f;
+    int videoRes = 1, videoFps = 30;       // videoRes: index into the resolution table
+    bool videoSupersample = true;
+    void startVideoExport();
 
     // view
     SceneInput scene;
