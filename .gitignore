@@ -1,0 +1,8 @@
+build/
+out/
+*.wav
+*.obj
+*.pdb
+.vs/
+.vscode/
+CMakeUserPresets.json
