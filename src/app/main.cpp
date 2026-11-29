@@ -17,6 +17,16 @@
 #include "audio_out.h"
 #include "renderer3d.h"
 #include "ui.h"
+#include "../core/i18n.h"
+using phy::tr;
+
+static std::wstring wtr(const char* ja) {
+    const char* u = tr(ja);
+    int n = MultiByteToWideChar(CP_UTF8, 0, u, -1, nullptr, 0);
+    std::wstring w(n > 0 ? n - 1 : 0, L' ');
+    if (n > 1) MultiByteToWideChar(CP_UTF8, 0, u, -1, w.data(), n);
+    return w;
+}
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
@@ -136,13 +146,15 @@ static void styleUI(float scale) {
 
 int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR cmdLine, int) {
     ImGui_ImplWin32_EnableDpiAwareness();
+    AppSettings settings = loadSettings();
+    phy::setLanguage(settings.lang >= 0 ? settings.lang : phy::systemLanguage());
     WNDCLASSEXW wc{sizeof(wc), CS_CLASSDC, WndProc, 0, 0, hInst, LoadIcon(nullptr, IDI_APPLICATION), LoadCursor(nullptr, IDC_ARROW),
                    nullptr, nullptr, L"PhyanoWnd", nullptr};
     RegisterClassExW(&wc);
-    HWND hwnd = CreateWindowW(wc.lpszClassName, L"Phyano - 物理モデル・ピアノ", WS_OVERLAPPEDWINDOW, 60, 40, 1600, 960, nullptr, nullptr,
+    HWND hwnd = CreateWindowW(wc.lpszClassName, wtr("Phyano - 物理モデル・ピアノ").c_str(), WS_OVERLAPPEDWINDOW, 60, 40, 1600, 960, nullptr, nullptr,
                               hInst, nullptr);
     if (!createDevice(hwnd)) {
-        MessageBoxW(hwnd, L"Direct3D 11 の初期化に失敗しました", L"Phyano", MB_ICONERROR);
+        MessageBoxW(hwnd, wtr("Direct3D 11 の初期化に失敗しました").c_str(), L"Phyano", MB_ICONERROR);
         return 1;
     }
     DragAcceptFiles(hwnd, TRUE);
@@ -163,7 +175,7 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR cmdLine, int) {
 
     Renderer3D r3d;
     if (!r3d.init(g_dev, g_ctx)) {
-        MessageBoxW(hwnd, L"シェーダの初期化に失敗しました", L"Phyano", MB_ICONERROR);
+        MessageBoxW(hwnd, wtr("シェーダの初期化に失敗しました").c_str(), L"Phyano", MB_ICONERROR);
         return 1;
     }
     RECT rc;
@@ -176,6 +188,8 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR cmdLine, int) {
     app.engine = &engine;
     app.renderer = &r3d;
     app.hwnd = hwnd;
+    app.settings = settings;
+    if (settings.checkUpdates) app.startUpdateCheck(false);
     app.leftWidth = 410 * dpi;
     app.rollHeight = 240 * dpi;
     engine.setParams(app.params);
@@ -208,10 +222,10 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR cmdLine, int) {
     std::string err;
     if (audio.start(48000, [&](float* buf, int n) { engine.renderRealtime(buf, n); }, err)) {
         char b[256];
-        snprintf(b, sizeof(b), "出力: %s (バッファ %.0f ms)", audio.deviceName().c_str(), audio.latencyMs());
+        snprintf(b, sizeof(b), tr("出力: %s (バッファ %.0f ms)"), audio.deviceName().c_str(), audio.latencyMs());
         app.audioInfo = b;
     } else {
-        app.audioInfo = "オーディオ出力エラー: " + err;
+        app.audioInfo = tr("オーディオ出力エラー: ") + err;
         app.status = app.audioInfo;
     }
 

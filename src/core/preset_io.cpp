@@ -9,6 +9,7 @@
 
 #include "piano_model.h"
 #include "room.h"
+#include "i18n.h"
 
 namespace phy {
 
@@ -124,14 +125,14 @@ bool savePreset(const std::filesystem::path& file, const Params& p, std::string&
     std::error_code ec;
     std::filesystem::create_directories(file.parent_path(), ec);
     std::ofstream f(file, std::ios::binary);
-    if (!f) { err = "ファイルを書き込めません"; return false; }
+    if (!f) { err = tr("ファイルを書き込めません"); return false; }
     f << paramsToText(p);
     return (bool)f;
 }
 
 bool loadPreset(const std::filesystem::path& file, Params& p, std::string& err) {
     std::ifstream f(file, std::ios::binary);
-    if (!f) { err = "ファイルを開けません"; return false; }
+    if (!f) { err = tr("ファイルを開けません"); return false; }
     std::stringstream ss;
     ss << f.rdbuf();
     paramsFromText(ss.str(), p);

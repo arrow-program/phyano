@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
-project(Phyano LANGUAGES CXX RC)
+project(Phyano VERSION 1.0.0 LANGUAGES CXX RC)
+
+# release builds pass -DPHYANO_VERSION=x.y.z (from the git tag); the updater compares it with GitHub Releases
+set(PHYANO_VERSION "${PROJECT_VERSION}" CACHE STRING "version string shown in the app")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -38,7 +41,8 @@ add_library(phyano_core STATIC
   src/core/gpu_strings.cpp
   src/core/preset_io.cpp
   src/core/voicing.cpp
-  src/core/mech.cpp)
+  src/core/mech.cpp
+  src/core/i18n.cpp)
 target_compile_options(phyano_core PRIVATE ${PHY_OPT})
 target_link_libraries(phyano_core PUBLIC d3d11 dxgi d3dcompiler)
 
@@ -52,9 +56,12 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/src/app/main.cpp)
     src/app/audio_out.cpp
     src/app/midi_in.cpp
     src/app/renderer3d.cpp
-  src/app/grand_case.cpp
+    src/app/grand_case.cpp
     src/app/ui.cpp
+    src/app/settings.cpp
+    src/app/updater.cpp
     src/app/app.rc)
   target_compile_options(phyano PRIVATE ${PHY_OPT})
-  target_link_libraries(phyano PRIVATE phyano_core imgui ole32 winmm comdlg32 avrt shell32 uuid)
+  target_link_libraries(phyano PRIVATE phyano_core imgui ole32 winmm comdlg32 avrt shell32 uuid winhttp)
+  target_compile_definitions(phyano PRIVATE PHYANO_VERSION="${PHYANO_VERSION}")
 endif()

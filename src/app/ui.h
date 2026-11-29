@@ -14,6 +14,8 @@
 #include "../core/room.h"
 #include "midi_in.h"
 #include "renderer3d.h"
+#include "settings.h"
+#include "updater.h"
 
 struct App {
     phy::Params params;
@@ -66,6 +68,20 @@ struct App {
     std::string status;
     std::string audioInfo;
     bool showHelp = false;
+    bool showAbout = false;
+
+    // settings & updates
+    AppSettings settings;
+    std::thread updThread;
+    enum UpdState { UpdIdle, UpdChecking, UpdLatest, UpdAvailable, UpdDownloading, UpdError };
+    std::atomic<int> updState{UpdIdle};
+    std::atomic<float> updProgress{0};
+    ReleaseInfo updInfo;
+    std::string updErr;
+    bool showUpdate = false;     // update window open
+    bool updManual = false;      // started from the menu: also report "up to date" and errors
+    void startUpdateCheck(bool manual);
+    void startUpdateInstall();
     bool pcKeysDown[64] = {};
     float seekDrag = -1;
 

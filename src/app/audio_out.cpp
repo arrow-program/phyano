@@ -12,6 +12,8 @@
 #include <ksmedia.h>
 
 #include <vector>
+#include "../core/i18n.h"
+using phy::tr;
 
 bool AudioOut::start(int sampleRate, Callback cb, std::string& err) {
     stop();
@@ -47,10 +49,10 @@ void AudioOut::run(int fs) {
     };
     do {
         if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), (void**)&en))) {
-            fail("MMDeviceEnumerator の作成に失敗");
+            fail(tr("MMDeviceEnumerator の作成に失敗"));
             break;
         }
-        if (FAILED(en->GetDefaultAudioEndpoint(eRender, eConsole, &dev))) { fail("出力デバイスがありません"); break; }
+        if (FAILED(en->GetDefaultAudioEndpoint(eRender, eConsole, &dev))) { fail(tr("出力デバイスがありません")); break; }
         IPropertyStore* ps = nullptr;
         if (SUCCEEDED(dev->OpenPropertyStore(STGM_READ, &ps))) {
             PROPVARIANT pv;
@@ -63,7 +65,7 @@ void AudioOut::run(int fs) {
             PropVariantClear(&pv);
             ps->Release();
         }
-        if (FAILED(dev->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, (void**)&client))) { fail("IAudioClient 失敗"); break; }
+        if (FAILED(dev->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, (void**)&client))) { fail(tr("IAudioClient 失敗")); break; }
         WAVEFORMATEXTENSIBLE wf{};
         wf.Format.wFormatTag = WAVE_FORMAT_EXTENSIBLE;
         wf.Format.nChannels = 2;
@@ -79,7 +81,7 @@ void AudioOut::run(int fs) {
                       AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY;
         REFERENCE_TIME dur = 400000;  // 40 ms
         if (FAILED(client->Initialize(AUDCLNT_SHAREMODE_SHARED, flags, dur, 0, (WAVEFORMATEX*)&wf, nullptr))) {
-            fail("オーディオ初期化に失敗");
+            fail(tr("オーディオ初期化に失敗"));
             break;
         }
         ev = CreateEvent(nullptr, FALSE, FALSE, nullptr);
@@ -87,7 +89,7 @@ void AudioOut::run(int fs) {
         UINT32 bufFrames = 0;
         client->GetBufferSize(&bufFrames);
         latencyMs_ = bufFrames * 1000.0 / fs;
-        if (FAILED(client->GetService(__uuidof(IAudioRenderClient), (void**)&render))) { fail("RenderClient 失敗"); break; }
+        if (FAILED(client->GetService(__uuidof(IAudioRenderClient), (void**)&render))) { fail(tr("RenderClient 失敗")); break; }
         BYTE* data = nullptr;
         if (SUCCEEDED(render->GetBuffer(bufFrames, &data))) render->ReleaseBuffer(bufFrames, AUDCLNT_BUFFERFLAGS_SILENT);
         DWORD idx = 0;

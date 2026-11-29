@@ -9,6 +9,7 @@
 #include "engine.h"
 #include "gpu_strings.h"
 #include "room.h"
+#include "i18n.h"
 
 namespace phy {
 
@@ -85,14 +86,14 @@ bool renderSong(const RenderJob& job, RenderStatus& st) {
     auto t0 = std::chrono::steady_clock::now();
     st.done = false;
     st.ok = false;
-    if (!job.song) { st.message = "曲がありません"; st.done = true; return false; }
+    if (!job.song) { st.message = tr("曲がありません"); st.done = true; return false; }
     const int fs = job.sampleRate;
     std::unique_ptr<GpuStrings> gpu;
     if (job.useGpu) {
         gpu = std::make_unique<GpuStrings>();
         std::string err;
         if (!gpu->init(fs, err)) {
-            st.message = "GPU初期化失敗: " + err;
+            st.message = tr("GPU初期化失敗: ") + err;
             st.done = true;
             return false;
         }
@@ -104,9 +105,9 @@ bool renderSong(const RenderJob& job, RenderStatus& st) {
     Engine eng(fs, B, job.threads, job.realtimePath);
     if (gpu) eng.setBackend(gpu.get());
     eng.setParams(job.params);
-    st.message = "部屋のインパルス応答を計算中...";
+    st.message = tr("部屋のインパルス応答を計算中...");
     auto ir = computeRoomIR(job.params, fs, &st.cancel);
-    if (!ir) { st.message = "キャンセルされました"; st.done = true; return false; }
+    if (!ir) { st.message = tr("キャンセルされました"); st.done = true; return false; }
     eng.setKernel(MatrixConvolver::makeKernel(*ir, eng.blockSize()));
     eng.setSong(job.song);
     eng.play();
@@ -116,11 +117,11 @@ bool renderSong(const RenderJob& job, RenderStatus& st) {
     outBuf.reserve(totalFrames * 2 + B * 2);
     std::vector<float> l(B), r(B);
     std::vector<float> zoneBuf;
-    st.message = "レンダリング中...";
-    auto tr = std::chrono::steady_clock::now();
+    st.message = tr("レンダリング中...");
+    auto tRender = std::chrono::steady_clock::now();
     size_t done = 0;
     while (done < totalFrames) {
-        if (st.cancel) { st.message = "キャンセルされました"; st.done = true; return false; }
+        if (st.cancel) { st.message = tr("キャンセルされました"); st.done = true; return false; }
         if (!job.zonesPath.empty() && !job.realtimePath) {
             eng.processBlock(l.data(), r.data());
             const float* z = eng.debugZones();
@@ -143,17 +144,17 @@ bool renderSong(const RenderJob& job, RenderStatus& st) {
         }
         done += B;
         st.progress = (float)done / totalFrames;
-        double el = std::chrono::duration<double>(std::chrono::steady_clock::now() - tr).count();
+        double el = std::chrono::duration<double>(std::chrono::steady_clock::now() - tRender).count();
         if (el > 0) st.speedX = (done / (double)fs) / el;
     }
-    st.message = "WAVを書き出し中...";
+    st.message = tr("WAVを書き出し中...");
     if (!job.zonesPath.empty()) writeWavMulti(job.zonesPath, zoneBuf.data(), zoneBuf.size() / 8, 8, fs);
     float rawPeak = 0;
     for (float v : outBuf) rawPeak = std::max(rawPeak, std::fabs(v));
     bool ok = writeWav(job.outPath, outBuf.data(), outBuf.size() / 2, fs, job.bits, job.normalize);
     double el = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     char msg[256];
-    snprintf(msg, sizeof(msg), "%s: %.1f 秒の音声を %.1f 秒で生成 (%.2f倍速, %s) ピーク %.1f dBFS", ok ? "完了" : "書き込み失敗",
+    snprintf(msg, sizeof(msg), tr("%s: %.1f 秒の音声を %.1f 秒で生成 (%.2f倍速, %s) ピーク %.1f dBFS"), ok ? tr("完了") : tr("書き込み失敗"),
              outBuf.size() / 2.0 / fs, el, outBuf.size() / 2.0 / fs / el, st.backend.c_str(),
              20 * std::log10(std::max(rawPeak, 1e-9f)));
     st.message = msg;

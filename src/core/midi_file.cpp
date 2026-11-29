@@ -5,6 +5,7 @@
 #include <map>
 
 #include "params.h"
+#include "i18n.h"
 
 namespace phy {
 
@@ -56,7 +57,7 @@ int mapKey(int midi) {
 
 std::shared_ptr<Song> loadMidiMemory(const unsigned char* data, size_t size, std::string& error) {
     Reader r{data, data + size};
-    if (size < 14 || r.be32() != 0x4D546864) { error = "MThd ヘッダがありません"; return nullptr; }
+    if (size < 14 || r.be32() != 0x4D546864) { error = tr("MThd ヘッダがありません"); return nullptr; }
     uint32_t hlen = r.be32();
     int format = r.be16();
     int ntrk = r.be16();
@@ -102,7 +103,7 @@ std::shared_ptr<Song> loadMidiMemory(const unsigned char* data, size_t size, std
             }
         }
     }
-    if (evs.empty()) { error = "ノートがありません"; return nullptr; }
+    if (evs.empty()) { error = tr("ノートがありません"); return nullptr; }
     std::stable_sort(evs.begin(), evs.end(), [](const RawEv& x, const RawEv& y) {
         if (x.tick != y.tick) return x.tick < y.tick;
         // note-offs before note-ons at the same tick
@@ -148,13 +149,13 @@ std::shared_ptr<Song> loadMidiMemory(const unsigned char* data, size_t size, std
     std::sort(song->notes.begin(), song->notes.end(), [](const SongNote& a, const SongNote& b) { return a.t0 < b.t0; });
     for (auto& n : song->notes) song->length = std::max(song->length, n.t1);
     for (auto& c : song->ctrls) song->length = std::max(song->length, c.t);
-    if (song->notes.empty()) { error = "ノートがありません"; return nullptr; }
+    if (song->notes.empty()) { error = tr("ノートがありません"); return nullptr; }
     return song;
 }
 
 std::shared_ptr<Song> loadMidiFile(const std::wstring& path, std::string& error) {
     FILE* f = _wfopen(path.c_str(), L"rb");
-    if (!f) { error = "ファイルを開けません"; return nullptr; }
+    if (!f) { error = tr("ファイルを開けません"); return nullptr; }
     std::vector<unsigned char> data;
     fseek(f, 0, SEEK_END);
     long sz = ftell(f);
@@ -183,7 +184,7 @@ std::shared_ptr<Song> loadMidiFile(const std::wstring& path, std::string& error)
 // A short original demo: broken-chord progression, melody, staccato, pedal changes and a final chord.
 std::shared_ptr<Song> makeDemoSong() {
     auto s = std::make_shared<Song>();
-    s->name = "デモ曲 (内蔵)";
+    s->name = tr("デモ曲 (内蔵)");
     const double beat = 0.42;
     auto K = [](int midi) { return midi - kFirstMidi; };
     // chords: root, third, fifth (MIDI)
