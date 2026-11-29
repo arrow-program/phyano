@@ -237,7 +237,16 @@ int wmain(int argc, wchar_t** argv) {
         run(1.0);
         size_t mark = all.size();
         auto rms = [&](size_t a, size_t b) { double s = 0; for (size_t i = a; i < b; ++i) s += (double)all[i] * all[i]; return std::sqrt(s / std::max<size_t>(1, b - a)); };
-        auto zc = [&](size_t a, size_t b) { int z = 0; for (size_t i = a + 1; i < b; ++i) z += (all[i - 1] < 0) != (all[i] < 0); return z * 48000.0 / (2.0 * (b - a)); };
+        // fundamental: strongest DFT bin between 100 and 200 Hz (C3 = 131 Hz, +1 semitone = 139 Hz)
+        auto zc = [&](size_t a, size_t b) {
+            double best = 0, bf = 0;
+            for (double f = 100; f < 200; f += 0.25) {
+                double re = 0, im = 0, w = 2 * 3.14159265358979 * f / 48000.0;
+                for (size_t i = a; i < b; ++i) { re += all[i] * std::cos(w * i); im += all[i] * std::sin(w * i); }
+                if (re * re + im * im > best) { best = re * re + im * im; bf = f; }
+            }
+            return bf;
+        };
         double r0 = rms(mark - 4800, mark), f0 = zc(mark - 24000, mark);
         Params q = p;
         q.str.a4Hz = 466.16f;     // +1 semitone
@@ -251,7 +260,7 @@ int wmain(int argc, wchar_t** argv) {
         for (size_t i = mark - 24000; i < mark - 2000; ++i) maxStepBefore = std::max(maxStepBefore, std::fabs(all[i] - all[i - 1]));
         bool finite = true;
         for (float v : all) finite &= std::isfinite(v);
-        printf("before: rms %.3g, zero-cross freq %.1f Hz\nafter:  rms %.3g (%.1f dB), zero-cross freq %.1f Hz (ratio %.4f, expect 1.0595)\n",
+        printf("before: rms %.3g, fundamental %.1f Hz\nafter:  rms %.3g (%.1f dB), fundamental %.1f Hz (ratio %.4f, expect 1.0595)\n",
                r0, f0, r1, 20 * std::log10(r1 / r0), f1, f1 / f0);
         if (argc >= 3) {
             std::vector<float> st(all.size() * 2);

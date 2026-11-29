@@ -18,7 +18,10 @@ bool fitFDString(const FitInput& in, FDCoeffs& out) {
         const double k = 1.0 / (in.fs * os);
         const double Nup = 1.0 / (2.0 * f1 * k);
         int Nmax = std::min(in.maxN, (int)std::floor(Nup * 0.999));
-        if (Nmax < 12 && os < 8) continue;
+        // short treble strings need time oversampling to get enough grid points: on a coarse grid (C7: 15 points)
+        // the hammer contact is jagged and rings the upper partials 10-15 dB too strongly at forte (a "ping")
+        constexpr int kMinN = 44;
+        if (Nmax < kMinN && os < 8) continue;
         for (int N = Nmax; N >= 3; --N) {
             auto sN = [&](int m) {
                 double s = std::sin(m * kPi / (2.0 * N));
