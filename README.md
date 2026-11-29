@@ -55,6 +55,12 @@ Known differences:
   - You can also click the 3D keys or the keys at the left of the piano roll.
 - **Slow motion** runs physical time down to 1/500 so you can watch the hammer blow and the waves on the strings.
 - **Export** renders WAV faster than real time, on the CPU (multithreaded) or the GPU (compute shader, one thread group per string).
+- **Video export** (Export tab, *Video (MP4)*) writes the 3D view from the current camera and the simulated sound to an MP4 (H.264 + AAC) through Windows Media Foundation, so no extra tools are needed.
+  - Set the **start** and **end** in song time with the sliders (Ctrl+click to type a value), the *Playhead* buttons, or *Whole song*.
+  - **Pre-roll** simulates a few seconds before the start without recording them, so notes and pedal resonance already sounding carry on naturally. At the end the keys are released and the **tail** is recorded, fading out over its last 2 s.
+  - 720p, 1080p, 1440p or 4K at 24/30/60 fps, with optional 2x supersampling for anti-aliasing.
+  - Rendering is offline and frame by frame (its own engine and renderer on a worker thread), so heavy settings never drop frames and live playback keeps working. The camera and view settings are taken when the export starts.
+  - From the command line: `phyano.exe song.mid --export-video out.mp4 --vstart 10 --vend 25 [--vres 0-3] [--vfps 30] [--cam N]` exports and exits (a one-line result goes to `out.mp4.log`).
 
 ## Building
 You need Visual Studio 2022 (or its Build Tools, C++ workload) and CMake. Dear ImGui is fetched automatically.

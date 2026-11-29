@@ -60,8 +60,9 @@ if(EXISTS ${CMAKE_SOURCE_DIR}/src/app/main.cpp)
     src/app/ui.cpp
     src/app/settings.cpp
     src/app/updater.cpp
+    src/app/video_export.cpp
     src/app/app.rc)
   target_compile_options(phyano PRIVATE ${PHY_OPT})
-  target_link_libraries(phyano PRIVATE phyano_core imgui ole32 winmm comdlg32 avrt shell32 uuid winhttp)
+  target_link_libraries(phyano PRIVATE phyano_core imgui ole32 winmm comdlg32 avrt shell32 uuid winhttp mfplat mfreadwrite mfuuid)
   target_compile_definitions(phyano PRIVATE PHYANO_VERSION="${PHYANO_VERSION}")
 endif()
