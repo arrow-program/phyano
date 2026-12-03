@@ -195,8 +195,8 @@ KeyPhysics computeKeyPhysics(int n, const Params& p) {
     // keep force at 0.5 mm compression comparable when the exponent changes
     K *= std::pow(5e-4f, -dp);
     k.hammerP = pexp + dp;
-    // played-in felt is a little softer than the laboratory values above (voiced hammers stay within about x0.4-2.5)
-    static const CP kCal[] = {{0, 1.0f}, {15, 1.0f}, {27, 0.8f}, {39, 0.6f}, {51, 0.6f}, {63, 0.8f}, {75, 0.8f}, {87, 1.0f}};
+    // softer than the laboratory values above, so that the attack is not plucked (harpsichord-like)
+    static const CP kCal[] = {{0, 1.0f}, {15, 0.9f}, {27, 0.4f}, {39, 0.3f}, {51, 0.3f}, {63, 0.42f}, {75, 0.38f}, {87, 0.4f}};
     k.hammerK = K * interpLin(kCal, fn) * hp.hardnessScale;
     k.hammerAlpha = 1.5e-5f * hp.hysteresis;
     k.hammerWidth = hp.widthMM * 1e-3f * lerp(1.3f, 0.6f, fn / 87.0f);

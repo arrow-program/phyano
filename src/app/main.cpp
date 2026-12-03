@@ -311,14 +311,14 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR cmdLine, int) {
             auto back = [&] { return phy::Vec3{std::cos(c.pitch) * std::sin(c.yaw), std::sin(c.pitch), std::cos(c.pitch) * std::cos(c.yaw)}; };
             phy::Vec3 eye = c.target + back() * c.dist;
             if ((orbiting && ImGui::IsMouseDown(0)) || (panning && (ImGui::IsMouseDown(1) || ImGui::IsMouseDown(2)))) {
-                c.yaw -= io.MouseDelta.x * 0.004f;
+                c.yaw += io.MouseDelta.x * 0.004f;
                 c.pitch = std::clamp(c.pitch + io.MouseDelta.y * 0.004f, -1.5f, 1.5f);
             } else {
                 orbiting = panning = false;
             }
             if (!io.WantTextInput && !io.KeyCtrl) {
                 auto held = [](ImGuiKey k) { return ImGui::IsKeyDown(k) ? 1.0f : 0.0f; };
-                phy::Vec3 right = {std::cos(c.yaw), 0, -std::sin(c.yaw)};
+                phy::Vec3 right = {-std::cos(c.yaw), 0, std::sin(c.yaw)};  // left-handed view (see computeViewProj)
                 phy::Vec3 mv = back() * (held(ImGuiKey_S) - held(ImGuiKey_W)) + right * (held(ImGuiKey_D) - held(ImGuiKey_A)) +
                                phy::Vec3{0, held(ImGuiKey_E) - held(ImGuiKey_Q), 0};
                 float len = std::sqrt(mv.x * mv.x + mv.y * mv.y + mv.z * mv.z);

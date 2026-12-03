@@ -36,14 +36,15 @@ The model was calibrated against single notes of a Steinway Model B from the Uni
 |---|---|---|
 | Inharmonicity B | — | 0.95–1.01× the measured value for C2–C4; string gauges matched to the recordings |
 | Fundamental T60 (mf) | C2 20 s / C3 4.4 s / C4 2.5 s | 19 s / 5.5 s / 2.3 s |
-| Attack energy above 4 kHz, first 30 ms (mf) | C3 −54 / C4 −57 / C5 −62 dB | −41 / −41 / −39 dB |
-| Octave bands at 63 / 125 / 2000 Hz (C2 mf) | −23 / −13 / −15 dB | −19 / −13 / −25 dB |
-| ff − mf level | +5 to +19 dB | +10 to +13 dB (C7 +30) |
+| Attack energy above 4 kHz, first 30 ms (mf) | C3 −54 / C4 −57 / C5 −62 dB | −50 / −49 / −50 dB |
+| Octave bands at 63 / 125 / 2000 Hz (C2 mf) | −23 / −13 / −15 dB | −19 / −13 / −26 dB |
+| ff − mf level | +5 to +19 dB | +10 to +14 dB (C7 +24) |
 
 Known differences:
-- The attack above 4 kHz is 12–25 dB brighter than these recordings. This is partly deliberate (a closer, brighter sound).
+- At mf the C3–C7 attack above 4 kHz is 4–17 dB brighter than these recordings.
+- Very soft C6–C7 notes are too quiet (pp is 33 dB below mf at C6; 16 dB in the recording).
 - C4's 2nd partial is too strong (−12 dB recorded vs +4 dB here). This depends strongly on mic position.
-- C3's 2nd partial is too weak (+17 dB re the fundamental in the recording, +3 dB here).
+- C3's 2nd partial is too weak (+17 dB re the fundamental in the recording, +2 dB here).
 - The lowest bass notes stop slowly after release: E1 is 12 dB down after 0.2 s and 34 dB down after 0.8 s.
 - With the GPU string backend the damper is still the older, uniform damping.
 
