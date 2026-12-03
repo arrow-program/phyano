@@ -95,6 +95,7 @@ void Soundboard::build(const SoundboardParams& p, const HammerParams& hp, float 
             wOut_[(size_t)z * Mp + i] = (float)(w * rho0 / (4 * kPi) * p.radiation);
         }
     }
+    dipCoef_ = p.dipoleHz > 0 ? (float)std::exp(-2 * kPi * p.dipoleHz / fs) : 1.0f;
     // HF direct radiation path
     hpCoef_ = (float)std::exp(-2 * kPi * 4000.0 / fs);
     hfGain_ = 0.05f * p.hfDirect * p.radiation;
@@ -205,6 +206,19 @@ void Soundboard::process(const float* seg, int n, int stride, float* zones, floa
             accState_[z][1] = accState_[z][0];
             accState_[z][0] = s;
             zo[t] = acc;
+        }
+        // The board radiates from both sides in opposite phase; at wavelengths longer than the way around the
+        // edge the two cancel (dipole): the bass fundamentals of a real piano are weak, its bass is partials.
+        if (dipCoef_ < 1.0f) {
+            const float a = dipCoef_, g = 0.5f * (1.0f + a);
+            float x1 = dipX_[z], y1 = dipY_[z];
+            for (int t = 0; t < n; ++t) {
+                const float y = g * (zo[t] - x1) + a * y1;
+                x1 = zo[t];
+                zo[t] = y1 = y;
+            }
+            dipX_[z] = x1;
+            dipY_[z] = std::fabs(y1) < 1e-20f ? 0.0f : y1;
         }
     }
     if (wantDisp && disp) {

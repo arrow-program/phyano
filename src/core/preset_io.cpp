@@ -42,7 +42,7 @@ void visit(Params& p, Visitor& v) {
     auto& b = p.sb;
     v.f("sb.thicknessMM", b.thicknessMM); v.f("sb.density", b.density); v.f("sb.Ex", b.Ex); v.f("sb.Ey", b.Ey);
     v.f("sb.stiffnessScale", b.stiffnessScale); v.f("sb.lossFactor", b.lossFactor); v.f("sb.lossHF", b.lossHF);
-    v.f("sb.maxFreqHz", b.maxFreqHz); v.i("sb.maxModes", b.maxModes); v.f("sb.radiation", b.radiation); v.f("sb.hfDirect", b.hfDirect); v.f("sb.ribRolloffHz", b.ribRolloffHz); v.f("sb.radSlope", b.radSlope);
+    v.f("sb.maxFreqHz", b.maxFreqHz); v.i("sb.maxModes", b.maxModes); v.f("sb.radiation", b.radiation); v.f("sb.hfDirect", b.hfDirect); v.f("sb.ribRolloffHz", b.ribRolloffHz); v.f("sb.radSlope", b.radSlope); v.f("sb.dipoleHz", b.dipoleHz);
     auto& r = p.room;
     v.f("room.W", r.W); v.f("room.H", r.H); v.f("room.D", r.D);
     static const char* mk[6] = {"room.material.floor", "room.material.ceiling", "room.material.left",
@@ -245,9 +245,10 @@ Params applyMacros(const Params& base, const float mIn[MacroCount]) {
     float m[MacroCount];
     for (int i = 0; i < MacroCount; ++i) m[i] = std::clamp(mIn[i], -1.0f, 1.0f);
 
-    p.ham.hardnessScale = base.ham.hardnessScale * std::pow(4.0f, m[MacroBrightness]);
-    p.str.hfDamp = base.str.hfDamp * std::pow(2.0f, -m[MacroBrightness]);
-    p.sb.hfDirect = base.sb.hfDirect * std::pow(1.6f, m[MacroBrightness]);
+    p.ham.hardnessScale = base.ham.hardnessScale * std::pow(6.0f, m[MacroBrightness]);
+    p.str.hfDamp = base.str.hfDamp * std::pow(3.0f, -m[MacroBrightness]);
+    p.sb.hfDirect = base.sb.hfDirect * std::pow(2.5f, m[MacroBrightness]);
+    p.sb.ribRolloffHz = base.sb.ribRolloffHz * std::pow(2.5f, m[MacroBrightness]);
 
     p.ham.vMin = base.ham.vMin * std::pow(2.0f, -m[MacroDynamics]);
     p.ham.vMax = base.ham.vMax * std::pow(1.35f, m[MacroDynamics]);

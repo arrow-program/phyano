@@ -292,7 +292,8 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR cmdLine, int) {
         if (inView) {
             int hk = r3d.pickKey(mp.x - vx, mp.y - vy, vw, vh, app.params);
             app.scene.highlightKey = hk;
-            if (io.MouseWheel != 0) r3d.cam.dist = std::clamp(r3d.cam.dist * (io.MouseWheel > 0 ? 0.88f : 1.0f / 0.88f), 0.15f, 80.0f);
+            if (io.MouseWheel != 0 && app.flyMode) app.flySpeed = std::clamp(app.flySpeed * (io.MouseWheel > 0 ? 1.2f : 1.0f / 1.2f), 0.05f, 20.0f);
+            else if (io.MouseWheel != 0) r3d.cam.dist = std::clamp(r3d.cam.dist * (io.MouseWheel > 0 ? 0.88f : 1.0f / 0.88f), 0.15f, 80.0f);
             if (ImGui::IsMouseClicked(0)) {
                 if (hk >= 0) {
                     key3d = hk;
@@ -304,13 +305,34 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR cmdLine, int) {
             }
             if (ImGui::IsMouseClicked(1) || ImGui::IsMouseClicked(2)) panning = true;
         }
-        if (orbiting && ImGui::IsMouseDown(0)) {
+        if (app.flyMode) {
+            // free camera: the orbit camera's eye moves, its target stays at the same distance in front of it
+            Camera& c = r3d.cam;
+            auto back = [&] { return phy::Vec3{std::cos(c.pitch) * std::sin(c.yaw), std::sin(c.pitch), std::cos(c.pitch) * std::cos(c.yaw)}; };
+            phy::Vec3 eye = c.target + back() * c.dist;
+            if ((orbiting && ImGui::IsMouseDown(0)) || (panning && (ImGui::IsMouseDown(1) || ImGui::IsMouseDown(2)))) {
+                c.yaw -= io.MouseDelta.x * 0.004f;
+                c.pitch = std::clamp(c.pitch + io.MouseDelta.y * 0.004f, -1.5f, 1.5f);
+            } else {
+                orbiting = panning = false;
+            }
+            if (!io.WantTextInput && !io.KeyCtrl) {
+                auto held = [](ImGuiKey k) { return ImGui::IsKeyDown(k) ? 1.0f : 0.0f; };
+                phy::Vec3 right = {std::cos(c.yaw), 0, -std::sin(c.yaw)};
+                phy::Vec3 mv = back() * (held(ImGuiKey_S) - held(ImGuiKey_W)) + right * (held(ImGuiKey_D) - held(ImGuiKey_A)) +
+                               phy::Vec3{0, held(ImGuiKey_E) - held(ImGuiKey_Q), 0};
+                float len = std::sqrt(mv.x * mv.x + mv.y * mv.y + mv.z * mv.z);
+                if (len > 1e-3f) eye = eye + mv * (app.flySpeed * (io.KeyShift ? 4.0f : 1.0f) * std::min(io.DeltaTime, 0.1f) / len);
+            }
+            c.target = eye - back() * c.dist;
+        } else if (orbiting && ImGui::IsMouseDown(0)) {
             r3d.cam.yaw += io.MouseDelta.x * 0.006f;
             r3d.cam.pitch = std::clamp(r3d.cam.pitch + io.MouseDelta.y * 0.005f, -0.2f, 1.55f);
         } else {
             orbiting = false;
         }
-        if (panning && (ImGui::IsMouseDown(1) || ImGui::IsMouseDown(2))) {
+        if (app.flyMode) {
+        } else if (panning && (ImGui::IsMouseDown(1) || ImGui::IsMouseDown(2))) {
             float cy = std::cos(r3d.cam.yaw), sy = std::sin(r3d.cam.yaw);
             phy::Vec3 right = {cy, 0, -sy};
             float k = r3d.cam.dist * 0.0015f;

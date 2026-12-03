@@ -13,7 +13,7 @@ float voicingTargetDb(int key, float balanceDb) {
     const float tilt = balanceDb * (0.5f - std::clamp(key, 0, kNumKeys - 1) / (float)(kNumKeys - 1));
     // flat through the middle; the A-weighting already favours the mid range, so the bass target sits a
     // little lower; the top octave of a real grand is naturally softer
-    // shaped so that the unweighted level of single notes follows a concert grand (Iowa MIS Steinway, mf:
+    // shaped so that the unweighted level of single notes follows a Steinway B (Iowa MIS, mf:
     // C2 +4, C3 +4, C5 +3, C6 -6, C7 -14 dB re C4) once the A-weighting of the measurement is taken into account
     static const float kx[] = {0, 15, 27, 39, 51, 63, 75, 87};
     static const float ky[] = {-2.0f, 1.0f, 4.0f, 0.0f, 2.0f, 3.0f, -6.0f, -10.0f};

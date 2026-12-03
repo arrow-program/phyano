@@ -69,6 +69,7 @@ struct KeyPhysics {
     float hammerM, hammerK, hammerP, hammerAlpha;  // felt model (per string effective)
     float hammerWidth;         // [m]
     float coreD;               // steel core diameter [m] (longitudinal stiffness EA)
+    float damperPos = 0, damperWidth = 0.03f;  // felt centre (fraction of the string), length [m]
     float damperT60;
     bool hasDamper;
 };

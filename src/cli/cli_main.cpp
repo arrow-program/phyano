@@ -69,7 +69,7 @@ static int selfTest() {
         FDString s;
         s.init(c);
         s.strike(hammerSpeed(80, p.ham));
-        std::vector<float> out(fs * 1, 0.0f);
+        std::vector<float> out(fs * 4, 0.0f);  // long enough to resolve 27 Hz to a few cents
         int contactEnd = -1;
         for (int t = 0; t < (int)out.size(); t += 16) {
             s.process(out.data() + t, 16, nullptr, 0, 0);

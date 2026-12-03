@@ -446,3 +446,8 @@
 {"MP4を仕上げ中...", "Finalizing MP4..."},
 {"MP4の仕上げに失敗しました", "Failed to finalize the MP4"},
 {"完了: %.1f 秒の動画 (%dx%d, %d fps) を %.1f 秒で生成", "Done: %.1f s of video (%dx%d, %d fps) generated in %.1f s"},
+{"低音の打ち消し [Hz]", "Bass cancellation [Hz]"},
+{"響板の表と裏の音が打ち消し合って、これより低い音が弱くなります。0 で無効 (低音がこもる)", "Sound from the two sides of the soundboard cancels, so anything below this gets weaker. 0 = off (boomy, muffled bass)"},
+{"自由移動カメラ (WASD)", "Free camera (WASD)"},
+{"移動の速さ [m/s]", "Movement speed [m/s]"},
+{"F2 で切り替え。W/A/S/D: 移動、E/Q: 上下、Shift: 速く、左右どちらかのドラッグ: 見回す、ホイール: 移動の速さ。この間は PC キーボードで演奏できません", "Toggle with F2. W/A/S/D: move, E/Q: up / down, Shift: faster, drag with either button: look around, wheel: movement speed. The PC keyboard does not play notes meanwhile"},

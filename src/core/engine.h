@@ -170,6 +170,9 @@ private:
     void rebuildNote(NoteVoice& n, bool keepState = false);
     MechNoise mech_;  // key / pedal / keyframe impacts on keybed and pedal lyre
     int mechType_ = -1;
+    static constexpr float kDampHoriz = 0.6f;      // the felt holds sideways motion less firmly than up-down motion
+    // mechanism noise at slider 1.00 (the raw impacts drown soft treble notes; pedal level is an estimate)
+    static constexpr float kActionLevel = 0.3f, kPedalLevel = 0.2f;
     static constexpr float kDamperDropV = 0.12f;   // [m/s] damper head speed when it meets the string (the returning key lowers it)
     static constexpr float kDamperMass = 0.025f;   // [kg] damper head + wire + share of the underlever
     static constexpr float kDamperFeltK = 2e7f;    // [N/m^2.5] soft damper felt

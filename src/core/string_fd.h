@@ -23,6 +23,8 @@ struct FDCoeffs {
     float muLin = 0;
     int hStart = 1, hCount = 1;
     float hW[16] = {};
+    int dStart = 1, dCount = 0;   // damper felt: contact nodes and weights (mean over the string = 1)
+    float dW[32] = {};
     float hamM = 0, hamK = 0, hamP = 2.5f, hamAlpha = 0;
     float fitF0 = 0;    // fundamental realised by the discrete scheme
 };
@@ -33,6 +35,8 @@ struct FitInput {
     float fs;
     int maxN;
     float lossLin = 0.0f;   // extra decay rate per Hz above f1 [1/(s Hz)] (bridge / soundboard loss, bass)
+    float damperPos = 0.0f;  // centre of the damper felt (fraction of the length); 0 = spread over the whole string
+    float damperWidth = 0.0f;  // [m]
 };
 bool fitFDString(const FitInput& in, FDCoeffs& out);
 
@@ -45,6 +49,7 @@ public:
     // start hammer contact with speed v [m/s] (hammer touching the string at rest position)
     void strike(float v, float massMul = 1.0f, float hardMul = 1.0f);
     // damper head (mass m, felt K d^p (1 + lambda d')) falling onto the string from above at speed v
+    void damperLift() { dam_ = false; }
     void damperDrop(float v, float m, float K, float p, float lambda);
     // simulate n output samples, ADDING bridge force to out[]; bridge[] = bridge displacement or null
     void process(float* out, int n, const float* bridge, float dampTarget, float rampCoef);
@@ -66,12 +71,13 @@ private:
     float* u0_ = nullptr;  // n-1
     float* u1_ = nullptr;  // n
     float* u2_ = nullptr;  // n+1
-    float cC_ = 0, cA_ = 0, cB_ = 0, cP_ = 0, cQ_ = 0, fC_ = 0;
+    float cR_ = 0, cA_ = 0, cB_ = 0, cQ_ = 0, fC_ = 0;
     float damp_ = 0, dampCoeffFor_ = -1;
     bool ham_ = false;
     float eta_ = 0, etaPrev_ = 0, prevXp_ = 0, lastF_ = 0;
     float hamMass_ = 0, hamK_ = 0;
     int hamSteps_ = 0;
+    float dG_ = 0;
     bool dam_ = false;
     float dEta_ = 0, dEtaPrev_ = 0, dXiPrev_ = 0, dM_ = 0, dK_ = 0, dP_ = 2.5f, dLam_ = 0;
     int dSteps_ = 0;

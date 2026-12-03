@@ -78,6 +78,23 @@ bool fitFDString(const FitInput& in, FDCoeffs& out) {
             c.forceCoef = (float)(k * k / (in.mu * c.h));
             double sr = std::sqrt(lam2 * s1 + 4.0 * mu2 * s1 * s1);
             c.fitF0 = (float)(std::asin(std::min(1.0, sr)) / (kPi * k));
+            if (in.damperPos > 0) {
+                // damper felt: raised-cosine window, at least two grid cells wide
+                const double hw = 0.5 * std::min(std::max((double)in.damperWidth, 2.0 * c.h), 0.4 * in.L) / c.h;
+                const double dc = in.damperPos * N;
+                int a = std::max(1, (int)std::ceil(dc - hw)), b = std::min(N - 1, (int)std::floor(dc + hw));
+                b = std::min(b, a + 31);
+                double sum = 0;
+                for (int l = a; l <= b; ++l) {
+                    c.dW[l - a] = (float)(0.5 + 0.5 * std::cos(kPi * (l - dc) / (hw + 1e-9)) + 1e-3);
+                    sum += c.dW[l - a];
+                }
+                if (b >= a) {
+                    c.dStart = a;
+                    c.dCount = b - a + 1;
+                    for (int l = 0; l < c.dCount; ++l) c.dW[l] = (float)(c.dW[l] * N / sum);
+                }
+            }
             // hammer contact window: a raised-cosine over the felt contact length, centred on the exact strike
             // point. It must span >= ~2.5 grid spacings: a force on a single node kinks the string at grid scale
             // and radiates a sharp, plucked (harpsichord-like) burst of high partials that is purely numerical.
@@ -173,15 +190,15 @@ void FDString::reset() {
 }
 
 void FDString::updateCoeffs() {
-    float s0k = (c_.sigma0 + damp_) * c_.k;
+    float s0k = (c_.sigma0 + (c_.dCount > 0 ? 0.0f : damp_)) * c_.k;
     float den = 1.0f + s0k;
     float inv = 1.0f / den;
-    cC_ = (2.0f - 2.0f * c_.lam2 - 6.0f * c_.mu2 - 2.0f * c_.s1c) * inv;
+    cR_ = (1.0f - s0k) * inv;
     cA_ = (c_.lam2 + 4.0f * c_.mu2 + c_.s1c) * inv;
     cB_ = (-c_.mu2) * inv;
-    cP_ = (-(1.0f - s0k) + 2.0f * c_.s1c) * inv;
     cQ_ = (-c_.s1c) * inv;
     fC_ = c_.forceCoef * inv;
+    dG_ = c_.dCount > 0 ? damp_ * c_.k * inv : 0.0f;
     dampCoeffFor_ = damp_;
 }
 
@@ -201,7 +218,8 @@ void FDString::strike(float v, float massMul, float hardMul) {
 void FDString::damperDrop(float v, float m, float K, float p, float lambda) {
     if (v <= 0 || m <= 0 || K <= 0) return;
     float uh = 0;
-    for (int i = 0; i < c_.hCount; ++i) uh += c_.hW[i] * u1_[c_.hStart + i];
+    if (c_.dCount <= 0) return;
+    for (int i = 0; i < c_.dCount; ++i) uh += c_.dW[i] / c_.N * u1_[c_.dStart + i];
     dam_ = true;
     dEta_ = uh + 2e-4f;              // felt just above the string, falling
     dEtaPrev_ = dEta_ + v * c_.k;
@@ -250,7 +268,7 @@ void FDString::process(float* out, int n, const float* bridge, float dampTarget,
             if (dam_) {
                 // damper felt above the string: compressed when the string rises into it
                 float ud = 0;
-                for (int i = 0; i < c_.hCount; ++i) ud += c_.hW[i] * p1[c_.hStart + i];
+                for (int i = 0; i < c_.dCount; ++i) ud += c_.dW[i] / c_.N * p1[c_.dStart + i];
                 float xi = ud - dEta_;
                 if (xi > 0) {
                     Fd = dK_ * std::pow(xi, dP_) * (1 + dLam_ * (xi - dXiPrev_) / k);
@@ -264,16 +282,29 @@ void FDString::process(float* out, int n, const float* bridge, float dampTarget,
                 // free flight after the bounce (the resting load is the damping model's job)
                 if ((xi < -1e-3f && dEta_ > dEtaPrev_ && dSteps_ > 20) || dSteps_ > (int)(0.08f / k)) dam_ = false;
             }
-            const float cC = cC_, cA = cA_, cB = cB_, cP = cP_, cQ = cQ_;
+            const float cR = cR_, cA = cA_, cB = cB_, cQ = cQ_;
+            // written with differences: rounding of plain coefficients detunes the lowest strings by several cents
             for (int l = 1; l < N; ++l) {
-                q[l] = cC * p1[l] + cA * (p1[l + 1] + p1[l - 1]) + cB * (p1[l + 2] + p1[l - 2]) +
-                       cP * p0[l] + cQ * (p0[l + 1] + p0[l - 1]);
+                q[l] = p1[l] + (cR * (p1[l] - p0[l]) + cA * (p1[l + 1] + p1[l - 1] - 2.0f * p1[l]) +
+                                cB * (p1[l + 2] + p1[l - 2] - 2.0f * p1[l]) + cQ * (p0[l + 1] + p0[l - 1] - 2.0f * p0[l]));
             }
             q[0] = 0.0f;
             q[N] = b;
-            if (F > 0 || Fd > 0) {
-                float g = fC_ * (F - Fd);
+            if (F > 0) {
+                float g = fC_ * F;
                 for (int i = 0; i < c_.hCount; ++i) q[c_.hStart + i] += g * c_.hW[i];
+            }
+            if (Fd > 0) {
+                float g = fC_ * Fd / c_.N;
+                for (int i = 0; i < c_.dCount; ++i) q[c_.dStart + i] -= g * c_.dW[i];
+            }
+            if (dG_ > 0) {
+                // felt friction at the contact nodes only, implicit (stable for any strength)
+                for (int i = 0; i < c_.dCount; ++i) {
+                    const float g = dG_ * c_.dW[i];
+                    const int l = c_.dStart + i;
+                    q[l] = (q[l] + g * p0[l]) / (1.0f + g);
+                }
             }
             if (ham_) {
                 float etaN = 2.0f * eta_ - etaPrev_ - k * k * F / hamMass_;

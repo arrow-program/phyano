@@ -35,6 +35,8 @@ private:
     float hfGain_ = 0;
     float hpState_[kBridgeSegs] = {}, hpPrev_[kBridgeSegs] = {};
     float hpCoef_ = 0;
+    float dipCoef_ = 1;                    // 1: off
+    float dipX_[kNumZones] = {}, dipY_[kNumZones] = {};
     float zoneSeg_[kNumZones][kBridgeSegs] = {};
     float accState_[kNumZones][2] = {};
     std::vector<float> scratch_;                // per chunk zone partials

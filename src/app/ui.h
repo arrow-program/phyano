@@ -79,6 +79,8 @@ struct App {
     std::string status;
     std::string audioInfo;
     bool showHelp = false;
+    bool flyMode = false;        // WASD free camera (the PC keyboard does not play notes meanwhile)
+    float flySpeed = 1.5f;       // [m/s]
     bool showAbout = false;
 
     // settings & updates

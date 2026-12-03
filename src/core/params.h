@@ -27,7 +27,7 @@ struct StringParams {
     float unisonDetuneCents = 0.4f;  // spread of unison strings
     float tuningErrorCents = 0.0f;   // how far the piano has drifted out of tune (random per key / string)
     float t60Scale = 1.0f;           // fundamental decay time multiplier
-    float hfDamp = 0.55f;            // high-frequency loss multiplier (0.55: b3 of Chaigne & Askenfelt 1994, C4)
+    float hfDamp = 0.4f;             // high-frequency loss multiplier (0.55: b3 of Chaigne & Askenfelt 1994, C4)
     float bassLoss = 0.0f;           // extra loss of the bass upper partials (0 = off; 1 makes the bass short and plucked, koto-like)
     int   maxPoints = 256;           // spatial grid cap (quality/CPU trade-off)
     int   stringsMode = 0;           // 0 = real (1/2/3 strings), 1 = 1 string, 2 = up to 2 strings
@@ -60,7 +60,7 @@ struct HammerParams {
     float widthMM = 12.0f;           // contact width
     float vMin = 0.3f;               // hammer speed [m/s] at velocity 1
     float vMax = 6.0f;               // hammer speed [m/s] at velocity 127
-    float velCurve = 2.4f;           // velocity -> speed exponent (pp..ff spans ~25 dB like a concert grand)
+    float velCurve = 2.4f;           // velocity -> speed exponent (pp..ff spans ~25 dB, as in recordings of a grand)
     float flightMM = 47.0f;          // hammer blow distance (free flight)
     float checkMM = 15.0f;           // backcheck catch position below string
     float actionNoise = 1.0f;        // key-bottom knock transmitted to the soundboard (Askenfelt 1993)
@@ -71,7 +71,7 @@ struct HammerParams {
 
 // ---------------------------------------------------------------- dampers
 struct DamperParams {
-    float t60Bass = 0.45f;           // decay time with damper resting on string [s]
+    float t60Bass = 0.15f;           // decay time with damper resting on string [s]
     float t60Treble = 0.12f;
     float rampMs = 25.0f;            // felt contact time
     int   lastDampedKey = 68;        // keys above this have no damper (F6 by default)
@@ -95,6 +95,7 @@ struct SoundboardParams {
     // Above ~0.5-1 kHz the ribs localise the board's vibration between them and the bridge impedance rises
     // (Giordano 1998; Chaigne, Cotte & Viggiano 2013): the bridge mobility falls ~1/f. 0 = off.
     float ribRolloffHz = 2500.0f;
+    float dipoleHz = 250.0f;         // below this the sound of the board's two sides cancels (first-order roll-off, 0 = off)
     float radSlope = 1.0f;           // radiation efficiency below coincidence: sigma = 1 / (1 + (fc/f)^radSlope)
     bool operator==(const SoundboardParams&) const = default;
 };

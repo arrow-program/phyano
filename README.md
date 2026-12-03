@@ -19,7 +19,8 @@ New releases are offered at start-up. You can turn this off under Settings > Che
 | Unison coupling | The strings of one key share the bridge, modelled as a dashpot and coupled every sample. This gives double decay and beating (Weinreich 1977). How much loss goes through the bridge varies by key: the bass decays in almost one stage, the mid range has a strong double decay |
 | Two polarizations | Vertical and horizontal vibration for every string, coupled through a 2×2 bridge admittance [[Gv,Gc],[Gc,Gh]]. The horizontal motion rings longer |
 | Longitudinal waves | The tension modulation (EA/2)u_x² drives the string's longitudinal modes f_k = k·c_L/2L. These are the phantom partials of loud bass notes (Bank & Sujbert 2005) |
-| Dampers / pedals | Felt contact adds damping, including half-pedalling. Sostenuto and una corda are supported (una corda changes the number of strings struck and the felt hardness) |
+| Dampers / pedals | The felt rubs on the string only where it touches (12–20 % of a bass string) and is solved implicitly, so partials with a node under the felt ring longer. Sideways motion is held less firmly. Half-pedalling works. Sostenuto and una corda are supported (una corda changes the number of strings struck and the felt hardness) |
+| Front/back cancellation | Below about 250 Hz (`sb.dipoleHz`) the waves from the two sides of the soundboard cancel. A first-order high-pass per board zone models this and keeps the bass from sounding boomy and muffled |
 | Soundboard | Modal analysis of an orthotropic plate (about 300–1500 modes) driven by the bridge forces. The sound pressure comes from each zone's volume acceleration and the radiation efficiency σ = 1/(1+(fc/f)^n). A ribbed board radiates well even below coincidence, so the slope is gentle (n = 1). Above about 2.5 kHz the bridge mobility falls off (vibration localised by the ribs) |
 | Sympathetic resonance | Struck strings drive the bridge, and that motion is passed one way to undamped strings (pedal down, or keys held silently). There is no feedback loop, so it cannot blow up |
 | Voicing | Every key is measured at mp and f (A-weighted, mean of coherent and incoherent zone sums). The bridge transfer is then corrected key by key to match a target curve. This is redone automatically when the instrument changes |
@@ -29,20 +30,22 @@ New releases are offered at start-up. You can turn this off under Settings > Che
 | Mics | Position, orientation and polar pattern (omni to figure-8) are adjustable. The impulse response is applied in real time by partitioned convolution. Three setups: separate L/R pair, single mono mic, or single XY stereo mic |
 
 ## Comparison with recordings
-The model was calibrated against anechoic Steinway single notes from the University of Iowa MIS collection (C2–C7 at pp/mf/ff), rendered under the same conditions: dry and not normalised.
+The model was calibrated against single notes of a Steinway Model B from the University of Iowa MIS collection (C2–C7 at pp/mf/ff). They were recorded in stereo in a small teaching studio, so they include some room sound, and they should not be matched too closely. Phyano is rendered dry and not normalised.
 
 | Quantity | Recording | Phyano |
 |---|---|---|
-| Inharmonicity B | — | 0.95–1.07× the measured value (C3 1.2×); string gauges matched to the recordings |
-| Fundamental T60 | C2 20 s / C3 4.4 s / C4 2.5 s | 19 s / 5.9 s / 2.3 s |
-| Attack energy above 4 kHz, first 30 ms (mf) | C3 −54 / C4 −57 / C5 −62 dB | −58 / −53 / −51 dB |
-| ff − mf level | +5 to +19 dB | +10 to +13 dB (C7 +26) |
-| Keyboard balance at mf (re C4) | C2 +4 / C6 −6 / C7 −14 | +4 / −8 / −18 |
+| Inharmonicity B | — | 0.95–1.01× the measured value for C2–C4; string gauges matched to the recordings |
+| Fundamental T60 (mf) | C2 20 s / C3 4.4 s / C4 2.5 s | 19 s / 5.5 s / 2.3 s |
+| Attack energy above 4 kHz, first 30 ms (mf) | C3 −54 / C4 −57 / C5 −62 dB | −41 / −41 / −39 dB |
+| Octave bands at 63 / 125 / 2000 Hz (C2 mf) | −23 / −13 / −15 dB | −19 / −13 / −25 dB |
+| ff − mf level | +5 to +19 dB | +10 to +13 dB (C7 +30) |
 
 Known differences:
-- C4's 2nd partial is too strong (−12 dB recorded vs +1 dB here). This depends strongly on mic position.
-- The treble attack (C6–C7) is 15–20 dB too bright.
-- The bass is more fundamental-heavy than the recording (C3's 2nd partial is +17 dB re the fundamental in the recording, about 0 dB here).
+- The attack above 4 kHz is 12–25 dB brighter than these recordings. This is partly deliberate (a closer, brighter sound).
+- C4's 2nd partial is too strong (−12 dB recorded vs +4 dB here). This depends strongly on mic position.
+- C3's 2nd partial is too weak (+17 dB re the fundamental in the recording, +3 dB here).
+- The lowest bass notes stop slowly after release: E1 is 12 dB down after 0.2 s and 34 dB down after 0.8 s.
+- With the GPU string backend the damper is still the older, uniform damping.
 
 ## Using it
 - **Grand / upright** (top left). The upright changes the string lengths, tension, decay and soundboard size. It also has crossed bass strings, radiates towards the back, and has vertical hammers and dampers.
@@ -51,6 +54,7 @@ Known differences:
 - **MIDI**: use File > Open MIDI, drag & drop, or `phyano.exe song.mid --play`. External MIDI keyboards work too (Output tab).
 - **Keys**:
   - Space: play / pause. ←/→: seek 5 s.
+  - **Free camera**: F2 (or *View > Free camera*). WASD moves, E/Q goes up/down, Shift is faster, drag to look around, the wheel sets the speed. The note keys are off while it is on.
   - The PC keyboard plays notes (Z…, Q… rows). Left Shift is the damper pedal.
   - You can also click the 3D keys or the keys at the left of the piano roll.
 - **Slow motion** runs physical time down to 1/500 so you can watch the hammer blow and the waves on the strings.

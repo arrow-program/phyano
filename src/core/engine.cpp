@@ -97,7 +97,8 @@ void Engine::rebuildNote(NoteVoice& n, bool keepState) {
         FitInput in{n.kp.f0[i], n.kp.B, n.kp.L, n.kp.T, n.kp.mu, n.kp.t60, P_.str.hfDamp,
                     n.kp.alpha, n.kp.hammerWidth, n.kp.hammerM * hamShare, n.kp.hammerK * hamShare, n.kp.hammerP,
                     n.kp.hammerAlpha,
-                    (float)fs_, std::max(8, maxN), n.kp.lossLin};
+                    (float)fs_, std::max(8, maxN), n.kp.lossLin,
+                    n.kp.hasDamper ? n.kp.damperPos : 0.0f, n.kp.damperWidth};
         FDCoeffs c;
         if (!fitFDString(in, c)) continue;
         if (n.nStr == 0) sigmaBridge = share * c.sigma0;
@@ -485,7 +486,9 @@ void Engine::processNoteCPU(NoteVoice& n, int B, const float* bridgeDisp, float 
                 }
                 n.simActive = true;
             } else {
-                if (e.v >= 0.5f && n.curDamp < 0.5f && n.kp.hasDamper && P_.ham.releaseNoise > 0) {
+                if (e.v < 0.5f)  // the damper is taken off before it has settled (fast repetition, quick pedalling)
+                    for (int i = 0; i < n.nStr; ++i) n.str[i].damperLift();
+                if (n.simActive && e.v >= 0.5f && n.curDamp < 0.5f && n.kp.hasDamper && P_.ham.releaseNoise > 0) {
                     // the damper heads fall back onto the strings (one head on all unison strings)
                     // treble damper heads are much smaller and lighter than the bass ones
                     const float share = (1.0f - 0.7f * std::min(1.0f, n.key / 68.0f)) / std::max(1, n.nStr);
@@ -531,7 +534,7 @@ void Engine::processNoteCPU(NoteVoice& n, int B, const float* bridgeDisp, float 
                         float bh = n.bridgeY;
                         for (int i = 0; i < n.nStr; ++i) {
                             float f = 0;
-                            n.strH[i].process(&f, 1, &bh, dampT, rampCoef);
+                            n.strH[i].process(&f, 1, &bh, dampT * kDampHoriz, rampCoef);
                             hsum += f;
                             fsq += f * f;  // tension modulation sees both polarisations
                         }
@@ -638,7 +641,7 @@ void Engine::processBlock(float* outL, float* outR) {
             if (wasDown && !notes_[e.key].keyDown)
                 mech_.impact(MechKeyRelease, e.key / (float)(kNumKeys - 1), e.off, 0.15f, P_.ham.releaseNoise);  // key lifted by its return spring, rail felt
         } else {
-            const float pn = P_.dmp.pedalNoise;
+            const float pn = P_.dmp.pedalNoise * kPedalLevel;
             if (e.key == 64) {
                 // the pedal lever bottoms on its felt / is thrown back against its stop (the dampers' own landing
                 // on the strings is simulated in the strings)
@@ -714,7 +717,7 @@ void Engine::processBlock(float* outL, float* outR) {
                 n->source = true;
                 // the key lands on the keybed about when the hammer meets the string; key speed ~ hammer / 5
                 mech_.impact(MechKeyBottom, n->key / (float)(kNumKeys - 1), n->ev[i].off, n->ev[i].v / 5.0f,
-                             P_.ham.actionNoise);
+                             P_.ham.actionNoise * kActionLevel);
             }
         if (n->damperFactor >= 0.5f && !n->keyDown) n->source = false;
     }

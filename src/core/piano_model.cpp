@@ -158,7 +158,7 @@ KeyPhysics computeKeyPhysics(int n, const Params& p) {
     k.T = Ttarget;
     k.mu = Ttarget / ((2 * k.L * fc) * (2 * k.L * fc));
     // core diameter: wound strings in the bass use a steel core
-    // gauges matched to the inharmonicity measured on a concert grand (B of C2..C6 within ~10 %)
+    // gauges matched to the inharmonicity measured on a Steinway B (B of C2..C6 within ~10 %)
     static const CP dcp[] = {{0, 1.43f}, {15, 1.16f}, {25, 0.99f}, {27, 0.92f}, {39, 0.945f},
                              {51, 0.925f}, {63, 0.83f}, {75, 0.805f}, {87, 0.78f}};
     float dcore = interpLin(dcp, fn) * 1e-3f;
@@ -195,9 +195,8 @@ KeyPhysics computeKeyPhysics(int n, const Params& p) {
     // keep force at 0.5 mm compression comparable when the exponent changes
     K *= std::pow(5e-4f, -dp);
     k.hammerP = pexp + dp;
-    // played-in felt is softer than the laboratory values above: calibrated so the attack (first 30 ms, energy
-    // above 4 kHz) matches recordings of a concert grand at mf and ff (Iowa MIS Steinway, C2..C7)
-    static const CP kCal[] = {{0, 1.0f}, {15, 0.8f}, {27, 0.35f}, {39, 0.25f}, {51, 0.25f}, {63, 0.7f}, {75, 0.8f}, {87, 1.0f}};
+    // played-in felt is a little softer than the laboratory values above (voiced hammers stay within about x0.4-2.5)
+    static const CP kCal[] = {{0, 1.0f}, {15, 1.0f}, {27, 0.8f}, {39, 0.6f}, {51, 0.6f}, {63, 0.8f}, {75, 0.8f}, {87, 1.0f}};
     k.hammerK = K * interpLin(kCal, fn) * hp.hardnessScale;
     k.hammerAlpha = 1.5e-5f * hp.hysteresis;
     k.hammerWidth = hp.widthMM * 1e-3f * lerp(1.3f, 0.6f, fn / 87.0f);
@@ -205,6 +204,12 @@ KeyPhysics computeKeyPhysics(int n, const Params& p) {
     float t = clamp01(fn / 68.0f);
     k.damperT60 = std::exp(lerp(std::log(p.dmp.t60Bass), std::log(p.dmp.t60Treble), t));
     k.hasDamper = n <= p.dmp.lastDampedKey;
+    // felt position / length: C1 12-18 % of the string, 98 mm (Steinway C, Lehtonen 2009); F2 about 1/5; trichord
+    // heads about 40 mm. The other keys are interpolated.
+    static const CP dPos[] = {{0, 0.150f}, {3, 0.153f}, {20, 0.20f}, {39, 0.175f}, {68, 0.15f}, {87, 0.15f}};
+    static const CP dLen[] = {{0, 100.0f}, {3, 98.0f}, {20, 75.0f}, {39, 42.0f}, {68, 28.0f}, {87, 25.0f}};
+    k.damperPos = interpLin(dPos, fn);
+    k.damperWidth = interpLin(dLen, fn) * 1e-3f;
     return k;
 }
 

@@ -334,6 +334,7 @@ void App::shutdown() {
 void handlePcKeyboard(App& app) {
     ImGuiIO& io = ImGui::GetIO();
     if (io.WantTextInput) return;
+    if (ImGui::IsKeyPressed(ImGuiKey_F2, false)) app.flyMode = !app.flyMode;
     static const struct { ImGuiKey k; int semi; } kMap[] = {
         {ImGuiKey_Z, 0},  {ImGuiKey_S, 1},  {ImGuiKey_X, 2},  {ImGuiKey_D, 3},  {ImGuiKey_C, 4},  {ImGuiKey_V, 5},
         {ImGuiKey_G, 6},  {ImGuiKey_B, 7},  {ImGuiKey_H, 8},  {ImGuiKey_N, 9},  {ImGuiKey_J, 10}, {ImGuiKey_M, 11},
@@ -344,7 +345,7 @@ void handlePcKeyboard(App& app) {
     const int base = 39 + 12 * app.octaveShift;
     for (int i = 0; i < (int)(sizeof(kMap) / sizeof(kMap[0])); ++i) {
         int key = std::clamp(base + kMap[i].semi, 0, kNumKeys - 1);
-        if (ImGui::IsKeyPressed(kMap[i].k, false) && !app.pcKeysDown[i] && !io.KeyCtrl) {
+        if (!app.flyMode && ImGui::IsKeyPressed(kMap[i].k, false) && !app.pcKeysDown[i] && !io.KeyCtrl) {
             app.pcKeysDown[i] = true;
             app.engine->liveNote(key, app.liveVel);
         }
@@ -353,7 +354,7 @@ void handlePcKeyboard(App& app) {
             app.engine->liveNote(key, 0);
         }
     }
-    if (ImGui::IsKeyPressed(ImGuiKey_LeftShift, false)) app.engine->livePedal(64, 127);
+    if (!app.flyMode && ImGui::IsKeyPressed(ImGuiKey_LeftShift, false)) app.engine->livePedal(64, 127);
     if (ImGui::IsKeyReleased(ImGuiKey_LeftShift)) app.engine->livePedal(64, 0);
     if (ImGui::IsKeyPressed(ImGuiKey_Space, false)) {
         if (app.engine->isPlaying()) app.engine->pause();
@@ -687,9 +688,9 @@ static void tabHammer(App& app) {
     sliderF(tr("ベロシティ曲線"), &h.velCurve, 0.5f, 3, "%.2f");
     sliderF(tr("ハンマー移動距離 [mm]"), &h.flightMM, 20, 60, "%.1f", tr("静止位置から弦までの自由飛行距離"));
     sliderF(tr("バックチェック位置 [mm]"), &h.checkMM, 5, 40, "%.1f");
-    sliderF(tr("打鍵ノイズ"), &h.actionNoise, 0, 4, "%.2f", tr("鍵(質量+アクションの慣性)がフロントレールのフェルトに当たり、キーベッド(板の振動モード)→ケース→響板へ。物理計算。0 で無効"));
-    sliderF(tr("鍵盤を離す音"), &h.releaseNoise, 0, 4, "%.2f", tr("離した鍵がバックレールのクロスに落ちる衝突と、ダンパー(質量+フェルト)が弦の上に落ちる衝突を物理計算。0 で無効"));
-    sliderF(tr("ペダルの音"), &app.params.dmp.pedalNoise, 0, 4, "%.2f",
+    sliderF(tr("打鍵ノイズ"), &h.actionNoise, 0, 2, "%.2f", tr("鍵(質量+アクションの慣性)がフロントレールのフェルトに当たり、キーベッド(板の振動モード)→ケース→響板へ。物理計算。0 で無効"));
+    sliderF(tr("鍵盤を離す音"), &h.releaseNoise, 0, 2, "%.2f", tr("離した鍵がバックレールのクロスに落ちる衝突と、ダンパー(質量+フェルト)が弦の上に落ちる衝突を物理計算。0 で無効"));
+    sliderF(tr("ペダルの音"), &app.params.dmp.pedalNoise, 0, 2, "%.2f",
             tr("ペダルのレバーがフェルトのストッパーに当たる衝突 (ペダル支柱の梁の振動モード→ケース→響板)、シフトペダルでアクション全体がストッパーに当たる衝突。0 で無効"));
     ImGui::SeparatorText(tr("演奏"));
     ImGui::SliderInt(tr("マウス/PCキーのベロシティ"), &app.liveVel, 1, 127);
@@ -727,9 +728,10 @@ static void tabSoundboard(App& app) {
     sliderF(tr("損失係数 eta"), &s.lossFactor, 0.002f, 0.1f, "%.3f");
     sliderF(tr("高域の損失増加"), &s.lossHF, 0, 3, "%.2f");
     sliderF(tr("放射 倍率"), &s.radiation, 0.1f, 4, "%.2f");
-    sliderF(tr("高域の直接放射"), &s.hfDirect, 0, 2, "%.2f", tr("モード計算範囲より上の帯域を補う駒からの広帯域放射"));
-    sliderF(tr("リブによる高域の減衰 [Hz]"), &s.ribRolloffHz, 0, 3000, "%.0f",
+    sliderF(tr("高域の直接放射"), &s.hfDirect, 0, 4, "%.2f", tr("モード計算範囲より上の帯域を補う駒からの広帯域放射"));
+    sliderF(tr("リブによる高域の減衰 [Hz]"), &s.ribRolloffHz, 0, 10000, "%.0f",
             tr("この周波数より上で駒の動きやすさが下がります (響棒による振動の局在化・駒インピーダンスの上昇)。0 で無効。下げるほど丸い音"));
+    sliderF(tr("低音の打ち消し [Hz]"), &s.dipoleHz, 0, 600, "%.0f", tr("響板の表と裏の音が打ち消し合って、これより低い音が弱くなります。0 で無効 (低音がこもる)"));
     sliderF(tr("コインシデンス以下の放射の傾き"), &s.radSlope, 0.5f, 4, "%.1f",
             tr("響板の放射効率がコインシデンス周波数より下でどれだけ落ちるか (1/(1+(fc/f)^n))。大きいほど高音の基音が弱く細い音"));
     ImGui::SeparatorText(tr("整音 (鍵ごとの鳴り方の均一化)"));
@@ -874,6 +876,12 @@ static void tabOutput(App& app) {
     }
 }
 
+static void flyCameraUI(App& app) {
+    ImGui::Checkbox(tr("自由移動カメラ (WASD)"), &app.flyMode);
+    tip(tr("F2 で切り替え。W/A/S/D: 移動、E/Q: 上下、Shift: 速く、左右どちらかのドラッグ: 見回す、ホイール: 移動の速さ。この間は PC キーボードで演奏できません"));
+    if (app.flyMode) sliderF(tr("移動の速さ [m/s]"), &app.flySpeed, 0.05f, 20, "%.2f", nullptr, ImGuiSliderFlags_Logarithmic);
+}
+
 static void tabView(App& app) {
     sliderF(tr("弦の振幅の強調"), &app.scene.stringGain, 1, 2000, tr("%.0f 倍"), tr("シミュレーションの弦の変位を何倍に拡大して描くか (1 = 実寸)"),
             ImGuiSliderFlags_Logarithmic);
@@ -888,6 +896,7 @@ static void tabView(App& app) {
         if (i) ImGui::SameLine();
         if (ImGui::Button(names[i])) app.renderer->focusPiano(app.params, i);
     }
+    flyCameraUI(app);
     ImGui::TextDisabled(tr("左ドラッグ: 回転 / 右ドラッグ: 移動 / ホイール: ズーム\n3Dの鍵盤をクリックで発音"));
 }
 
@@ -1203,7 +1212,7 @@ static void tabSimple(App& app) {
     };
     simpleSlider(tr("調律の狂い"), tr("調律済"), tr("狂う"), &app.params.str.tuningErrorCents, 0, 100, "%.0f cent",
                  tr("長く調律していないピアノ。鍵ごとに音程がずれ、同じ鍵の弦どうしもずれてうなります"));
-    simpleSlider(tr("機械の音"), tr("なし"), tr("多い"), &app.params.ham.actionNoise, 0, 3, "%.1f",
+    simpleSlider(tr("機械の音"), tr("なし"), tr("多い"), &app.params.ham.actionNoise, 0, 2, "%.2f",
                  tr("鍵盤が底に当たる音・離した鍵が戻る音・ペダルの音をまとめて調整します"));
     app.params.ham.releaseNoise = app.params.ham.actionNoise;
     app.params.dmp.pedalNoise = app.params.ham.actionNoise;
@@ -1232,6 +1241,7 @@ static void tabSimple(App& app) {
         if (i) ImGui::SameLine();
         if (ImGui::Button(names[i])) app.renderer->focusPiano(app.params, i);
     }
+    flyCameraUI(app);
     ImGui::TextDisabled(tr("細かい調整は「詳細」で。プリセットの保存は上の「保存」から。"));
 }
 
@@ -1253,6 +1263,8 @@ void drawUI(App& app, int W, int H, int& vx, int& vy, int& vw, int& vh) {
             const char* names[] = {tr("全体"), tr("鍵盤"), tr("ハンマー"), tr("弦(上から)"), tr("部屋")};
             for (int i = 0; i < 5; ++i)
                 if (ImGui::MenuItem(names[i])) app.renderer->focusPiano(app.params, i);
+            ImGui::Separator();
+            ImGui::MenuItem(tr("自由移動カメラ (WASD)"), "F2", &app.flyMode);
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu(tr("設定"))) {
