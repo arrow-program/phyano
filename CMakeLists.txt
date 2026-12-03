@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(Phyano VERSION 1.0.0 LANGUAGES CXX RC)
+project(Phyano VERSION 1.2.0 LANGUAGES CXX RC)
 
 # release builds pass -DPHYANO_VERSION=x.y.z (from the git tag); the updater compares it with GitHub Releases
 set(PHYANO_VERSION "${PROJECT_VERSION}" CACHE STRING "version string shown in the app")

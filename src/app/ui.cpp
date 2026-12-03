@@ -1151,7 +1151,29 @@ static void presetBar(App& app) {
 
 static void tabSimple(App& app) {
     // if details were edited elsewhere, start the macros again from the current state
+    // (controls that no macro drives just carry over, so using them leaves the macro sliders alone)
+    {
+        Params& b = app.macroBase;
+        const Params& p = app.params;
+        b.str.tuningErrorCents = p.str.tuningErrorCents;
+        b.ham.actionNoise = p.ham.actionNoise;
+        b.ham.releaseNoise = p.ham.releaseNoise;
+        b.dmp.pedalNoise = p.dmp.pedalNoise;
+        b.room.micMode = p.room.micMode;
+        b.room.xyAngleDeg = p.room.xyAngleDeg;
+        b.out = p.out;
+        b.voice = p.voice;
+    }
     Params expect = applyMacros(app.macroBase, app.macros);
+    if (!(expect.mics == app.params.mics)) {
+        // microphones moved by hand or by a preset: only the sliders that place them start again
+        const float absorb = app.macroBase.room.absorbScale;
+        app.macroBase.room = app.params.room;
+        app.macroBase.room.absorbScale = absorb;
+        app.macroBase.mics = app.params.mics;
+        app.macros[MacroRoomSize] = app.macros[MacroMicDistance] = 0;
+        expect = applyMacros(app.macroBase, app.macros);
+    }
     if (!sameParams(expect, app.params)) {
         app.macroBase = app.params;
         for (auto& m : app.macros) m = 0;
@@ -1183,18 +1205,7 @@ static void tabSimple(App& app) {
         changed = true;
     }
     if (changed) {
-        OutputParams keep = app.params.out;
-        VoicingParams keepV = app.params.voice;
-        const float keepTune = app.params.str.tuningErrorCents;
-        const float keepAct = app.params.ham.actionNoise, keepRel = app.params.ham.releaseNoise,
-                    keepPed = app.params.dmp.pedalNoise;
         app.params = applyMacros(app.macroBase, app.macros);
-        app.params.out = keep;
-        app.params.voice = keepV;
-        app.params.str.tuningErrorCents = keepTune;
-        app.params.ham.actionNoise = keepAct;
-        app.params.ham.releaseNoise = keepRel;
-        app.params.dmp.pedalNoise = keepPed;
     }
     auto simpleSlider = [&](const char* label, const char* lo, const char* hi, float* v, float a, float b,
                             const char* fmt, const char* help) {
