@@ -131,6 +131,7 @@ void App::pollVoicing(double now) {
         if (!voiceCancel) {
             params.voice.gainDb = voiceRes.gainDb;
             params.voice.valid = true;
+            params.voice.scaleRev = kScaleRev;
             voiceFor = voiceRunning;
         }
     }

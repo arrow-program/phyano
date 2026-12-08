@@ -373,6 +373,7 @@ int wmain(int argc, wchar_t** argv) {
         if (computeVoicing(job.params, vr)) {
             job.params.voice.gainDb = vr.gainDb;
             job.params.voice.valid = true;
+            job.params.voice.scaleRev = kScaleRev;
             printf("voicing: %.1fs, correction %+.1f .. %+.1f dB\n",
                    std::chrono::duration<double>(std::chrono::steady_clock::now() - tv).count(),
                    *std::min_element(vr.gainDb.begin(), vr.gainDb.end()), *std::max_element(vr.gainDb.begin(), vr.gainDb.end()));

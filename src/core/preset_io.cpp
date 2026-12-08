@@ -62,6 +62,7 @@ void visit(Params& p, Visitor& v) {
     v.b("voice.enabled", p.voice.enabled);
     v.b("voice.autoVoice", p.voice.autoVoice);
     v.b("voice.valid", p.voice.valid);
+    v.i("voice.scaleRev", p.voice.scaleRev);
     v.f("voice.balanceDb", p.voice.balanceDb);
     for (int k = 0; k < kNumKeys; ++k) {
         char key[32];
@@ -112,7 +113,10 @@ void paramsFromText(const std::string& text, Params& p) {
         void b(const char* k, bool& v) override { if (auto s = get(k)) v = std::atoi(s->c_str()) != 0; }
     } r;
     r.kv = &kv;
+    p.voice.scaleRev = 0;  // a file without the field predates scale revisions (the caller may pass live params)
     visit(p, r);
+    // a voicing table measured on another string design would put the wrong keys too loud: recompute it
+    if (p.voice.scaleRev != kScaleRev) p.voice.valid = false;
     // sanitise the values that index tables
     for (auto& m : p.room.material) m = std::clamp(m, 0, kNumMaterials - 1);
     for (auto& m : p.mics) m.pattern = std::clamp(m.pattern, 0, PatCount - 1);
