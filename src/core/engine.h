@@ -66,6 +66,7 @@ struct NoteVoice {
     FDString strH[kMaxStrings];
     FDCoeffs coeffsH[kMaxStrings];
     bool pol2 = false;
+    float bridgeC = 0;        // bridge compliance [m/N] (spring part of the bridge admittance)
     float bridgeY = 0;        // horizontal bridge displacement
     float gH = 0, gC = 0;     // horizontal and cross admittance [s/kg]
     float polOut = 0;         // horizontal force -> vertical bridge motion (Gc / Gv): what reaches the board
@@ -170,6 +171,10 @@ private:
     void rebuildNote(NoteVoice& n, bool keepState = false);
     MechNoise mech_;  // key / pedal / keyframe impacts on keybed and pedal lyre
     int mechType_ = -1;
+    // reactive (spring) part of the bridge: alone it lowers a string by kBridgeReact (relative); it locks slightly
+    // mistuned unison strings into in-phase / out-of-phase modes, so upper partials keep their aftersound
+    // (with a purely resistive bridge they decay at the full rate: plucked, guitar-like mid range)
+    static constexpr float kBridgeReact = 6e-4f;
     static constexpr float kDampHoriz = 0.6f;      // the felt holds sideways motion less firmly than up-down motion
     // mechanism noise at slider 1.00 (the raw impacts drown soft treble notes; pedal level is an estimate)
     static constexpr float kActionLevel = 0.3f, kPedalLevel = 0.2f;

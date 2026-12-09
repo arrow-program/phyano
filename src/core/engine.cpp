@@ -93,8 +93,11 @@ void Engine::rebuildNote(NoteVoice& n, bool keepState) {
     // stiffness (giving every string the whole hammer makes it too heavy against the string impedance:
     // contact far too long, treble fundamentals almost not excited at mp and a 20 dB jump at mf)
     const float hamShare = std::pow((float)std::max(1, n.kp.nStrings), -P_.ham.unisonShare);
+    // the bridge spring lowers the in-phase mode by about nStrings * kBridgeReact and leaves the out-of-phase
+    // modes alone: tune the strings up by half of that, so attack and aftersound sit either side of the pitch
+    const float reactTune = (share > 0 && n.kp.nStrings > 1) ? 1.0f + 0.5f * kBridgeReact * n.kp.nStrings : 1.0f;
     for (int i = 0; i < n.kp.nStrings; ++i) {
-        FitInput in{n.kp.f0[i], n.kp.B, n.kp.L, n.kp.T, n.kp.mu, n.kp.t60, P_.str.hfDamp,
+        FitInput in{n.kp.f0[i] * reactTune, n.kp.B, n.kp.L, n.kp.T, n.kp.mu, n.kp.t60, P_.str.hfDamp,
                     n.kp.alpha, n.kp.hammerWidth, n.kp.hammerM * hamShare, n.kp.hammerK * hamShare, n.kp.hammerP,
                     n.kp.hammerAlpha,
                     (float)fs_, std::max(8, maxN), n.kp.lossLin,
@@ -128,6 +131,7 @@ void Engine::rebuildNote(NoteVoice& n, bool keepState) {
     const float Zs = std::sqrt(n.kp.T * n.kp.mu);
     n.bridgeInvR = (sigmaBridge > 0 && n.nStr > 0) ? sigmaBridge / (2.0f * n.kp.f0[0] * Zs) : 0.0f;
     if (!keepState) n.bridgeX = 0;
+    n.bridgeC = (n.bridgeInvR > 0 && n.nStr > 1) ? kBridgeReact * n.kp.L / n.kp.T : 0.0f;
     // 2x2 bridge admittance [[Gv, Gc], [Gc, Gh]] (positive definite: Gc^2 < Gv Gh)
     {
         const float c = std::clamp(P_.str.polCoupling, 0.0f, 0.95f);
@@ -523,13 +527,25 @@ void Engine::processNoteCPU(NoteVoice& n, int B, const float* bridgeDisp, float 
                 const float hpA = 1.0f - 2.0f * 3.14159265f * 25.0f / fs_;
                 for (int t = 0; t < len; ++t) {
                     float b = n.bridgeX + (bptr ? bptr[t] : 0.0f);
-                    float fsum = 0, fsq = 0, hsum = 0;
+                    float fsum = 0, fsq = 0, hsum = 0, fs1[kMaxStrings];
                     for (int i = 0; i < n.nStr; ++i) {
                         float f = 0;
                         n.str[i].process(&f, 1, &b, dampT, rampCoef);
+                        fs1[i] = f;
                         fsum += f;
-                        fsq += f * f;
                     }
+                    if (n.bridgeC > 0) {
+                        // bridge spring, solved implicitly: x = C * sum F(x), F linear in the end position
+                        float a = 0;
+                        for (int i = 0; i < n.nStr; ++i) a += n.str[i].endCoef();
+                        const float x = n.bridgeC * fsum / (1.0f + n.bridgeC * a);
+                        fsum = 0;
+                        for (int i = 0; i < n.nStr; ++i) {
+                            fs1[i] += n.str[i].moveEnd(x);
+                            fsum += fs1[i];
+                        }
+                    }
+                    for (int i = 0; i < n.nStr; ++i) fsq += fs1[i] * fs1[i];
                     if (n.pol2) {
                         float bh = n.bridgeY;
                         for (int i = 0; i < n.nStr; ++i) {

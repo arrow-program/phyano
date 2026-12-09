@@ -63,6 +63,10 @@ public:
     float hammerForce() const { return lastF_; }
     float damping() const { return damp_; }
     bool valid() const { return valid_; }
+    // bridge end, for an implicit bridge spring: the output force of the last sample is F = F0 - endCoef() * b;
+    // moveEnd(db) shifts the end that was used by db and returns the force change
+    float endCoef() const { return c_.outCoef; }
+    float moveEnd(float db) { u1_[c_.N] += db; return -c_.outCoef * db; }
 
 private:
     void updateCoeffs();
