@@ -75,7 +75,9 @@ float stringX(int n) {
 
 float speakingLength(int n, int pianoType) {
     // concert grand (~2.7 m) vs. tall upright (~131 cm): they differ mostly below C3
-    static const CP grand[] = {{0, 1.95f},   {15, 1.46f},  {27, 1.06f},  {39, 0.66f},
+    // grand F3 0.961 m: Steinway D (Chabassier, Chaigne & Joly, JASA 2013, Table III); without it the tenor
+    // dipped ~10 % short and its plain wire came out too heavy for its gauge
+    static const CP grand[] = {{0, 1.95f},   {15, 1.46f},  {27, 1.06f},  {32, 0.961f}, {39, 0.66f},
                                {51, 0.345f}, {63, 0.178f}, {75, 0.096f}, {87, 0.052f}};
     static const CP upright[] = {{0, 1.10f},   {15, 1.00f},  {27, 0.86f},  {39, 0.62f},
                                  {51, 0.335f}, {63, 0.175f}, {75, 0.094f}, {87, 0.051f}};
@@ -116,6 +118,26 @@ int stringsForKey(int n, int mode) {
     return real;
 }
 
+// first plain-steel (unwound) key of the grand: the trichords start here (C#3)
+static constexpr int kGrandFirstPlain = 28;
+
+// Per-string design tension of the grand [N]. Anchors from a Steinway D (Chabassier, Chaigne & Joly, JASA 2013,
+// Table III): D#1 1781 (monochord), C2 865 (bichord), F3 774, C#5 684, G6 587. The tension per *key* stays near
+// 1.7-2.3 kN, so the per-string value steps where the string count changes. A0-D1, the bichord ends, C#3 and the
+// top octave are not in the source: monochords held at the D#1 value, C8 set so that its plain wire is 0.77 mm
+// (the gauge the treble had before).
+static float grandTension(int n) {
+    static const CP mono[] = {{0, 1780.0f}, {7, 1780.0f}};
+    static const CP bi[] = {{8, 890.0f}, {15, 865.0f}, {27, 850.0f}};
+    static const CP tri[] = {{28, 790.0f}, {32, 774.0f}, {52, 684.0f}, {70, 587.0f}, {87, 720.0f}};
+    const float fn = (float)n;
+    switch (stringsForKey(n, 0)) {
+        case 1: return interpLin(mono, fn);
+        case 2: return interpLin(bi, fn);
+        default: return interpLin(tri, fn);
+    }
+}
+
 static uint32_t hash32(uint32_t x) {
     x ^= x >> 16; x *= 0x7feb352d; x ^= x >> 15; x *= 0x846ca68b; x ^= x >> 16;
     return x;
@@ -154,17 +176,25 @@ KeyPhysics computeKeyPhysics(int n, const Params& p) {
 
     const bool up = hp.pianoType == PianoUpright;
     k.L = speakingLength(n, hp.pianoType);
-    float Ttarget = (up ? lerp(780.0f, 620.0f, fn / 87.0f) : lerp(850.0f, 640.0f, fn / 87.0f)) * sp.tensionScale;
-    k.T = Ttarget;
-    k.mu = Ttarget / ((2 * k.L * fc) * (2 * k.L * fc));
+    // the upright keeps its old straight-line tension (no sourced scale for it)
+    const float Tdesign = up ? lerp(780.0f, 620.0f, fn / 87.0f) : grandTension(n);
+    k.T = Tdesign * sp.tensionScale;
+    k.mu = k.T / ((2 * k.L * fc) * (2 * k.L * fc));
     // core diameter: wound strings in the bass use a steel core
     // gauges matched to the inharmonicity measured on a Steinway B (B of C2..C6 within ~10 %)
     static const CP dcp[] = {{0, 1.43f}, {15, 1.16f}, {25, 0.99f}, {27, 0.92f}, {39, 0.945f},
                              {51, 0.925f}, {63, 0.83f}, {75, 0.805f}, {87, 0.78f}};
-    float dcore = interpLin(dcp, fn) * 1e-3f;
-    k.coreD = dcore;
     const float E = 2.0e11f;
     const float pi = 3.14159265f;
+    float dcore = interpLin(dcp, fn) * 1e-3f;
+    if (!up && n >= kGrandFirstPlain) {
+        // plain steel: the wire is the whole string, so its gauge follows from the design tension
+        // (mu = rho pi d^2 / 4). Uses the untuned design pitch, so A4 / stretch / tensionScale do not re-gauge it.
+        const float fDesign = 440.0f * std::pow(2.0f, (midi - 69) / 12.0f);
+        const float muDesign = Tdesign / ((2 * k.L * fDesign) * (2 * k.L * fDesign));
+        dcore = std::sqrt(4.0f * muDesign / (pi * 7850.0f));
+    }
+    k.coreD = dcore;
     k.B = pi * pi * pi * E * std::pow(dcore, 4.0f) / (64.0f * k.T * k.L * k.L) * sp.inharmScale;
 
     // single-string decay; with the unison bridge share below this splits into a prompt and an aftersound
@@ -189,6 +219,9 @@ KeyPhysics computeKeyPhysics(int n, const Params& p) {
     static const CP hP[] = {{0, 2.2f}, {15, 2.3f}, {39, 2.5f}, {63, 2.7f}, {75, 3.0f}, {87, 3.2f}};
     static const CP hK[] = {{0, 6e8f}, {15, 1.0e9f}, {39, 4.5e9f}, {63, 2.0e10f}, {75, 1.0e11f}, {87, 3.0e11f}};
     k.hammerM = interpLin(hM, fn) * 1e-3f * hp.massScale * (up ? lerp(0.82f, 0.95f, fn / 87.0f) : 1.0f);
+    // hM is the per-string share of the hammer (Steinway D head / string count: C2 10.2 g / 2, F3 9.0 g / 3).
+    // A grand monochord at full tension takes the whole head (D#1: 12.0 g, Chabassier et al. 2013).
+    if (!up && stringsForKey(n, 0) == 1) k.hammerM *= 2.0f;
     float pexp = interpLin(hP, fn);
     float K = interpLog(hK, fn);
     float dp = hp.exponentOffset;

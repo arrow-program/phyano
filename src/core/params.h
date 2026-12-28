@@ -146,10 +146,16 @@ struct OutputParams {
 };
 
 // ---------------------------------------------------------------- voicing (per-key loudness evening)
+// Revision of the built-in string/hammer scale design. Bump it whenever computeKeyPhysics changes what a key
+// radiates: a voicing table saved with another revision is recomputed instead of reused.
+//   1: grand string tensions after Chabassier et al. 2013 (monochords ~1.8 kN), plain-wire gauges from tension
+constexpr int kScaleRev = 1;
+
 struct VoicingParams {
     bool  enabled = true;
     bool  autoVoice = true;                    // redo automatically when the instrument changes
     bool  valid = false;                       // gainDb holds a computed table
+    int   scaleRev = 0;                        // kScaleRev the table was computed with (0 = before revisions)
     std::array<float, kNumKeys> gainDb{};      // string -> bridge transmission correction per key [dB]
     float balanceDb = 0.0f;                    // target tilt: + = stronger bass / softer treble
     bool operator==(const VoicingParams&) const = default;
