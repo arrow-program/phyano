@@ -1,4 +1,5 @@
 #include "piano_model.h"
+#include "steinway_d.h"
 
 #include <algorithm>
 #include <cmath>
@@ -68,73 +69,86 @@ float keyX(int n) {
     return x + off * W;
 }
 
-float stringX(int n) {
-    float x = keyX(n) * 1.12f;
-    return std::clamp(x, geo::kLeftX + 0.05f, geo::kRightX - 0.05f);
-}
+// hammer (= string at the strike line) x: the hammers are spread slightly wider than the keys
+float stringX(int n) { return keyX(n) * 1.06f; }
 
 float speakingLength(int n, int pianoType) {
-    // concert grand (~2.7 m) vs. tall upright (~131 cm): they differ mostly below C3
-    // grand F3 0.961 m: Steinway D (Chabassier, Chaigne & Joly, JASA 2013, Table III); without it the tenor
-    // dipped ~10 % short and its plain wire came out too heavy for its gauge
-    static const CP grand[] = {{0, 1.95f},   {15, 1.46f},  {27, 1.06f},  {32, 0.961f}, {39, 0.66f},
-                               {51, 0.345f}, {63, 0.178f}, {75, 0.096f}, {87, 0.052f}};
-    static const CP upright[] = {{0, 1.10f},   {15, 1.00f},  {27, 0.86f},  {39, 0.62f},
-                                 {51, 0.335f}, {63, 0.175f}, {75, 0.094f}, {87, 0.051f}};
-    return pianoType == PianoUpright ? interpLog(upright, (float)n) : interpLog(grand, (float)n);
+    // grand: Steinway D, measured per key. upright: Steinway K-132, only the longest string (118 cm) and the break
+    // after 26 bass notes are published; the rest is interpolated
+    static const CP upright[] = {{0, 1.18f},   {15, 1.04f},  {25, 0.90f},  {26, 0.96f}, {39, 0.63f},
+                                 {51, 0.338f}, {63, 0.177f}, {75, 0.095f}, {87, 0.051f}};
+    return pianoType == PianoUpright ? interpLog(upright, (float)n) : steinway_d::kLength[std::clamp(n, 0, kNumKeys - 1)];
 }
 
 float strikeFraction(int n, const HammerParams& h) {
-    return h.strikePos * lerp(1.0f, 0.55f, n / 87.0f);
+    if (h.pianoType == PianoUpright) return h.strikePos * lerp(1.0f, 0.55f, n / 87.0f);
+    // Steinway D: xH / L = 0.120 up to C6, 0.116 at C7 .. B7 (RT-0425); the slider scales it (0.12 = as built)
+    static const CP d[] = {{0, 0.120f}, {63, 0.120f}, {75, 0.116f}, {87, 0.115f}};
+    return interpLin(d, (float)n) * h.strikePos / 0.12f;
+}
+
+// Plan of one grand string. It ends on the bridge pin, crosses the strike line right above its hammer and has the
+// measured speaking length; the agraffe follows from that.
+struct GrandString { float ax, az, bx, bz; };
+static GrandString grandString(int n, const HammerParams& h) {
+    const float a = strikeFraction(n, h), L = speakingLength(n, PianoGrand);
+    const float bx = steinway_d::kBridgeX[std::clamp(n, 0, kNumKeys - 1)];
+    const float ax = (stringX(n) - a * bx) / (1.0f - a);
+    const float dx = bx - ax, dz = std::sqrt(std::max(1e-6f, L * L - dx * dx));
+    return {ax, geo::kHammerZ - a * dz, bx, geo::kHammerZ + (1.0f - a) * dz};
 }
 
 float agraffeZ(int n, const HammerParams& h) {
+    if (h.pianoType != PianoUpright) return grandString(n, h).az;
     return geo::kHammerZ - strikeFraction(n, h) * speakingLength(n, h.pianoType);
 }
-float bridgeZ(int n, const HammerParams& h) { return agraffeZ(n, h) + speakingLength(n, h.pianoType); }
+float bridgeZ(int n, const HammerParams& h) {
+    if (h.pianoType != PianoUpright) return grandString(n, h).bz;
+    return agraffeZ(n, h) + speakingLength(n, h.pianoType);
+}
 
-static constexpr int kUpBassKeys = 20;  // cross-strung bass section of the upright
+int bassKeys(int pianoType) { return pianoType == PianoUpright ? geo::kUpBassKeys : steinway_d::kBassKeys; }
 
 float stringXAt(int n, float t, const HammerParams& h) {
+    if (h.pianoType != PianoUpright) {
+        const GrandString g = grandString(n, h);
+        return lerp(g.ax, g.bx, t);
+    }
     float x = stringX(n);
-    if (h.pianoType == PianoUpright && n < kUpBassKeys) x += t * 0.16f * (1.0f - 0.4f * n / (float)kUpBassKeys);
+    if (n < geo::kUpBassKeys) x += t * 0.22f * (1.0f - 0.4f * n / (float)geo::kUpBassKeys);
+    else x -= t * 0.10f * std::max(0.0f, 1.0f - (n - geo::kUpBassKeys) / 30.0f);
     return x;
 }
 
 Vec3 stringPointLocal(int n, float t, float disp, const HammerParams& h) {
-    float s = agraffeZ(n, h) + t * speakingLength(n, h.pianoType);
+    const float az = agraffeZ(n, h);
+    float s = az + t * (bridgeZ(n, h) - az);
     float x = stringXAt(n, t, h);
     if (h.pianoType == PianoUpright) {
-        float z = geo::kUpStringZ - (n < kUpBassKeys ? 0.014f : 0.0f);  // bass strings cross in front
+        float z = geo::kUpStringZ - (n < geo::kUpBassKeys ? 0.014f : 0.0f);  // bass strings cross in front
         return {x, geo::kUpHammerY - (s - geo::kHammerZ), z - disp};
     }
-    return {x, geo::kStringY + disp, s};
+    // overstrung: the bass strings cross above the tenor
+    const float lift = n < steinway_d::kBassKeys ? 0.022f * std::min(1.0f, t * 6.0f) : 0.0f;
+    return {x, geo::kStringY + lift + disp, s};
 }
 
-int stringsForKey(int n, int mode) {
-    int real = n < 8 ? 1 : (n < 28 ? 2 : 3);
+int stringsForKey(int n, int mode, int pianoType) {
+    // D: 8 single, 5 double, then triple (243 strings). K-132: only the bass break (26) is published, the split is a guess
+    int real = pianoType == PianoUpright ? (n < 10 ? 1 : (n < geo::kUpBassKeys ? 2 : 3))
+                                         : (n < steinway_d::kSingles ? 1 : (n < steinway_d::kSingles + steinway_d::kDoubles ? 2 : 3));
     if (mode == 1) return 1;
     if (mode == 2) return std::min(real, 2);
     return real;
 }
 
-// first plain-steel (unwound) key of the grand: the trichords start here (C#3)
-static constexpr int kGrandFirstPlain = 28;
-
-// Per-string design tension of the grand [N]. Anchors from a Steinway D (Chabassier, Chaigne & Joly, JASA 2013,
-// Table III): D#1 1781 (monochord), C2 865 (bichord), F3 774, C#5 684, G6 587. The tension per *key* stays near
-// 1.7-2.3 kN, so the per-string value steps where the string count changes. A0-D1, the bichord ends, C#3 and the
-// top octave are not in the source: monochords held at the D#1 value, C8 set so that its plain wire is 0.77 mm
-// (the gauge the treble had before).
-static float grandTension(int n) {
-    static const CP mono[] = {{0, 1780.0f}, {7, 1780.0f}};
-    static const CP bi[] = {{8, 890.0f}, {15, 865.0f}, {27, 850.0f}};
-    static const CP tri[] = {{28, 790.0f}, {32, 774.0f}, {52, 684.0f}, {70, 587.0f}, {87, 720.0f}};
-    const float fn = (float)n;
-    switch (stringsForKey(n, 0)) {
-        case 1: return interpLin(mono, fn);
-        case 2: return interpLin(bi, fn);
-        default: return interpLin(tri, fn);
+// Per-string design tension of the upright [N]: shape estimated, sum = 165 kN (Steinway K-132: 16 875 kg)
+static float uprightTension(int n) {
+    const float t = n / 87.0f;
+    switch (stringsForKey(n, 0, PianoUpright)) {
+        case 1: return 1050.0f;
+        case 2: return 800.0f;
+        default: return lerp(745.0f, 640.0f, t);
     }
 }
 
@@ -156,7 +170,7 @@ KeyPhysics computeKeyPhysics(int n, const Params& p) {
     else cents = 28.0f * std::pow((fn - 48) / 39.0f, 2.2f);
     float fc = base * std::pow(2.0f, cents * sp.stretch / 1200.0f);
 
-    k.nStrings = stringsForKey(n, sp.stringsMode);
+    k.nStrings = stringsForKey(n, sp.stringsMode, hp.pianoType);
     float d = sp.unisonDetuneCents * (0.6f + 0.8f * (hash32(n * 7919u + 13u) % 1000) / 1000.0f);
     // drift out of tune: every key wanders by itself and its unison strings drift apart (fixed pattern)
     auto gauss = [](uint32_t h) {  // ~N(0,1) from three uniforms
@@ -176,23 +190,18 @@ KeyPhysics computeKeyPhysics(int n, const Params& p) {
 
     const bool up = hp.pianoType == PianoUpright;
     k.L = speakingLength(n, hp.pianoType);
-    // the upright keeps its old straight-line tension (no sourced scale for it)
-    const float Tdesign = up ? lerp(780.0f, 620.0f, fn / 87.0f) : grandTension(n);
+    const float Tdesign = up ? uprightTension(n) : steinway_d::kTension[n];
     k.T = Tdesign * sp.tensionScale;
     k.mu = k.T / ((2 * k.L * fc) * (2 * k.L * fc));
-    // core diameter: wound strings in the bass use a steel core
-    // gauges matched to the inharmonicity measured on a Steinway B (B of C2..C6 within ~10 %)
-    static const CP dcp[] = {{0, 1.43f}, {15, 1.16f}, {25, 0.99f}, {27, 0.92f}, {39, 0.945f},
-                             {51, 0.925f}, {63, 0.83f}, {75, 0.805f}, {87, 0.78f}};
     const float E = 2.0e11f;
     const float pi = 3.14159265f;
-    float dcore = interpLin(dcp, fn) * 1e-3f;
-    if (!up && n >= kGrandFirstPlain) {
-        // plain steel: the wire is the whole string, so its gauge follows from the design tension
-        // (mu = rho pi d^2 / 4). Uses the untuned design pitch, so A4 / stretch / tensionScale do not re-gauge it.
+    float dcore = steinway_d::kWire[n] * 1e-3f;
+    if (up) {
+        // core of the wound strings; a plain string is all wire, so its gauge follows from the design tension
+        static const CP dcp[] = {{0, 1.30f}, {9, 1.22f}, {10, 1.05f}, {25, 0.95f}};
         const float fDesign = 440.0f * std::pow(2.0f, (midi - 69) / 12.0f);
         const float muDesign = Tdesign / ((2 * k.L * fDesign) * (2 * k.L * fDesign));
-        dcore = std::sqrt(4.0f * muDesign / (pi * 7850.0f));
+        dcore = n < geo::kUpBassKeys ? interpLin(dcp, fn) * 1e-3f : std::sqrt(4.0f * muDesign / (pi * 7850.0f));
     }
     k.coreD = dcore;
     k.B = pi * pi * pi * E * std::pow(dcore, 4.0f) / (64.0f * k.T * k.L * k.L) * sp.inharmScale;
@@ -219,11 +228,16 @@ KeyPhysics computeKeyPhysics(int n, const Params& p) {
     static const CP hP[] = {{0, 2.2f}, {15, 2.3f}, {39, 2.5f}, {63, 2.7f}, {75, 3.0f}, {87, 3.2f}};
     static const CP hK[] = {{0, 6e8f}, {15, 1.0e9f}, {39, 4.5e9f}, {63, 2.0e10f}, {75, 1.0e11f}, {87, 3.0e11f}};
     k.hammerM = interpLin(hM, fn) * 1e-3f * hp.massScale * (up ? lerp(0.82f, 0.95f, fn / 87.0f) : 1.0f);
-    // hM is the per-string share of the hammer (Steinway D head / string count: C2 10.2 g / 2, F3 9.0 g / 3).
-    // A grand monochord at full tension takes the whole head (D#1: 12.0 g, Chabassier et al. 2013).
-    if (!up && stringsForKey(n, 0) == 1) k.hammerM *= 2.0f;
+    // grand: whole hammer of the Steinway D (RT-0425: 11.2 g - 0.0623 g per key), shared by the strings of the key.
+    // The felt stiffness below is per string, so it follows the mass: the contact time stays as voiced.
+    float feltScale = 1.0f;
+    if (!up) {
+        const float share = (11.2f - 0.06235f * (fn + 1)) * 1e-3f / stringsForKey(n, 0, hp.pianoType) * hp.massScale;
+        feltScale = share / k.hammerM;
+        k.hammerM = share;
+    }
     float pexp = interpLin(hP, fn);
-    float K = interpLog(hK, fn);
+    float K = interpLog(hK, fn) * feltScale;
     float dp = hp.exponentOffset;
     // keep force at 0.5 mm compression comparable when the exponent changes
     K *= std::pow(5e-4f, -dp);
@@ -254,63 +268,26 @@ float hammerSpeed(int velocity, const HammerParams& h) {
 std::vector<Vec2> caseOutline(const HammerParams& h) {
     std::vector<Vec2> pts;
     if (h.pianoType == PianoUpright) {
-        return {{geo::kLeftX, -0.02f}, {geo::kRightX, -0.02f}, {geo::kRightX, geo::kUpBackZ}, {geo::kLeftX, geo::kUpBackZ}};
+        return {{-geo::kUpHalfW, -0.02f}, {geo::kUpHalfW, -0.02f}, {geo::kUpHalfW, geo::kUpBackZ}, {-geo::kUpHalfW, geo::kUpBackZ}};
     }
-    pts.push_back({geo::kLeftX, geo::kFallboardZ});
-    pts.push_back({geo::kRightX, geo::kFallboardZ});
-    // bentside follows the bridge envelope
-    std::vector<Vec2> bent;
-    // the soundboard reaches well past the bass bridge: the margin grows toward the tail (broad, round tail)
-    for (int n = 87; n >= 0; n -= 2) {
-        float b = std::pow(1.0f - n / 87.0f, 1.5f);
-        bent.push_back({stringX(n) + 0.06f + 0.10f * b, bridgeZ(n, h) + 0.10f + 0.12f * b});
+    // Steinway D: the measured inside of the rim, pushed out by the rim thickness (counter clockwise from the front)
+    using namespace steinway_d;
+    const float zf = geo::kFallboardZ;
+    pts.push_back({-geo::kCaseHalfW, zf});
+    pts.push_back({geo::kCaseHalfW, zf});
+    for (int i = kRimPoints - 1; i >= 0; --i) {
+        const float* a = kRim[std::min(i + 1, kRimPoints - 1)];
+        const float* b = kRim[std::max(i - 1, 0)];
+        float dx = b[0] - a[0], dz = b[1] - a[1], l = std::sqrt(dx * dx + dz * dz);
+        float x = kRim[i][0] + dz / l * kRimThickness, z = kRim[i][1] - dx / l * kRimThickness;
+        pts.push_back({std::clamp(x, -geo::kCaseHalfW, geo::kCaseHalfW), z + geo::kHammerZ});
     }
-    // smooth
-    std::vector<Vec2> sm = bent;
-    for (size_t i = 0; i < bent.size(); ++i) {
-        float sx = 0, sz = 0;
-        int c = 0;
-        for (int j = -3; j <= 3; ++j) {
-            int idx = std::clamp((int)i + j, 0, (int)bent.size() - 1);
-            sx += bent[idx].x; sz += bent[idx].z; ++c;
-        }
-        sm[i] = {sx / c, sz / c};
-    }
-    float zStart = std::max(0.30f, sm.front().z - 0.05f);
-    // bentside chain: treble cheek -> bridge envelope -> rounded tail -> straight side
-    std::vector<Vec2> chain;
-    chain.push_back({geo::kRightX, zStart});
-    for (auto& q : sm) chain.push_back({std::min(q.x, geo::kRightX), std::max(q.z, zStart)});
-    Vec2 last = sm.back();
-    float tailZ = last.z;
-    Vec2 c = {(last.x + geo::kLeftX) * 0.5f, tailZ - 0.05f};
-    float r = (last.x - geo::kLeftX) * 0.5f;
-    for (int i = 1; i < 8; ++i) {
-        float a = 3.14159265f * i / 8.0f;
-        chain.push_back({c.x + r * std::cos(a), c.z + 0.05f + r * 0.6f * std::sin(a)});
-    }
-    chain.push_back({geo::kLeftX, tailZ - 0.05f});
-    // Chaikin corner cutting: one continuous bentside curve (end points kept)
-    for (int it = 0; it < 3; ++it) {
-        std::vector<Vec2> nx;
-        nx.push_back(chain.front());
-        for (size_t i = 0; i + 1 < chain.size(); ++i) {
-            Vec2 a = chain[i], b = chain[i + 1];
-            nx.push_back({0.75f * a.x + 0.25f * b.x, 0.75f * a.z + 0.25f * b.z});
-            nx.push_back({0.25f * a.x + 0.75f * b.x, 0.25f * a.z + 0.75f * b.z});
-        }
-        nx.push_back(chain.back());
-        chain.swap(nx);
-    }
-    // thin out (the rim sweep and the acoustics do not need hundreds of points)
-    for (size_t i = 0; i < chain.size(); i += (i + 1 < chain.size() ? 2 : 1)) pts.push_back(chain[i]);
-    if (!(pts.back().x == chain.back().x && pts.back().z == chain.back().z)) pts.push_back(chain.back());
     return pts;
 }
 
 PlateRect plateRect(int pianoType) {
-    if (pianoType == PianoUpright) return {-0.72f, 0.12f, 1.44f, 1.22f};
-    return {-0.72f, 0.05f, 1.44f, 2.05f};
+    if (pianoType == PianoUpright) return {-0.72f, geo::kHammerZ - 0.18f, 1.44f, 1.24f};
+    return {-0.6855f, geo::kHammerZ - 0.03f, 1.371f, 2.05f};  // inside of the rim, belly rail to tail
 }
 
 Vec2 bridgeSegPos(int s, const HammerParams& h) {

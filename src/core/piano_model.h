@@ -23,21 +23,25 @@ namespace geo {
 constexpr float kWhiteW = 0.0235f;
 constexpr float kKeyFrontZ = -0.15f;
 constexpr float kFallboardZ = 0.0f;
-constexpr float kHammerZ = 0.30f;       // hammer (strike) line
+constexpr float kHammerZ = 0.47f;       // hammer (strike) line: puts the tail of the Steinway D 2.74 m behind the keyslip
 constexpr float kStringY = 0.84f;
 constexpr float kSoundboardY = 0.70f;
-constexpr float kRimTopY = 1.00f;
+constexpr float kRimTopY = 0.994f;      // + lid = 1.016 m, closed height of the Model D
 constexpr float kRimBottomY = 0.60f;
 constexpr float kKeyTopY = 0.735f;
-constexpr float kLeftX = -0.76f;        // straight (bass/hinge) side
-constexpr float kRightX = 0.76f;
+constexpr float kCaseHalfW = 0.768f;    // Steinway D: 1.56 m wide over the mouldings
+constexpr float kLeftX = -kCaseHalfW;   // straight (bass/hinge) side
+constexpr float kRightX = kCaseHalfW;
 constexpr float kShankLen = 0.13f;
 // upright (vertical strings; "along-string" coordinate s maps to height y = kUpHammerY - (s - kHammerZ))
 constexpr float kUpHammerY = 1.10f;     // strike line height
-constexpr float kUpStringZ = 0.40f;     // string plane
-constexpr float kUpBoardZ = 0.45f;      // soundboard plane (behind the strings)
-constexpr float kUpTopY = 1.31f;        // cabinet height
-constexpr float kUpBackZ = 0.58f;
+// Steinway K-132: 132 cm high, 152.5 cm wide, 68 cm deep (key slip to back)
+constexpr int   kUpBassKeys = 26;       // cross-strung bass section
+constexpr float kUpStringZ = 0.31f;     // string plane
+constexpr float kUpBoardZ = 0.36f;      // soundboard plane (behind the strings)
+constexpr float kUpTopY = 1.30f;        // cabinet height (+ 2 cm lid)
+constexpr float kUpHalfW = 0.7625f;
+constexpr float kUpBackZ = 0.48f;
 constexpr float kUpFrontZ = 0.03f;      // upper front panel
 }  // namespace geo
 
@@ -53,7 +57,8 @@ float stringXAt(int n, float t, const HammerParams& h);
 float strikeFraction(int n, const HammerParams& h);
 float agraffeZ(int n, const HammerParams& h);
 float bridgeZ(int n, const HammerParams& h);
-int stringsForKey(int n, int mode);
+int stringsForKey(int n, int mode, int pianoType);
+int bassKeys(int pianoType);       // wound strings on the bass bridge
 
 struct KeyPhysics {
     int nStrings;

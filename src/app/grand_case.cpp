@@ -333,7 +333,7 @@ void Renderer3D::drawGrandCase(const Mat34& PW, const Params& P, const VisualFra
     }
     box({0, geo::kStringY + 0.015f, 0.055f}, {1.42f, 0.04f, 0.10f}, goR, goG, goB, 0.55f);
     for (int k = 0; k < kNumKeys; ++k) {
-        int ns = stringsForKey(k, P.str.stringsMode);
+        int ns = stringsForKey(k, P.str.stringsMode, P.ham.pianoType);
         float za = agraffeZ(k, P.ham);
         for (int s = 0; s < ns; ++s) {
             float x = stringX(k) + (s - 0.5f * (ns - 1)) * 0.0045f;

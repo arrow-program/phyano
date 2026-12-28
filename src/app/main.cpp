@@ -209,6 +209,13 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, PWSTR cmdLine, int) {
             std::wstring a = argv[i];
             if (a == L"--play") autoPlay = true;
             else if (a == L"--cam" && i + 1 < argc) r3d.focusPiano(app.params, _wtoi(argv[++i]));
+            else if (a == L"--view" && i + 6 < argc) {  // yaw pitch dist x y z (relative to the piano)
+                float v[6];
+                for (float& q : v) q = (float)_wtof(argv[++i]);
+                const phy::Placement pl = phy::placementFrom(app.params.room);
+                r3d.cam.yaw = pl.yaw + v[0]; r3d.cam.pitch = v[1]; r3d.cam.dist = v[2];
+                r3d.cam.target = pl.toWorld({v[3], v[4], v[5]});
+            }
             else if (a == L"--slow" && i + 1 < argc) app.params.out.simSpeed = (float)_wtof(argv[++i]);
             else if (a == L"--upright") app.params.ham.pianoType = phy::PianoUpright;
             else if (a == L"--nolid") app.scene.showLid = false;

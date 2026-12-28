@@ -745,7 +745,7 @@ void Renderer3D::render(ID3D11RenderTargetView* rtv, int vx, int vy, int vw, int
         }
         // hammer: drawn in its own frame (shank along +z, head toward +y), then placed per piano type
         const float tk = (float)n / 87.0f;
-        float sx = upright ? stringXAt(n, strikeFraction(n, P.ham), P.ham) : stringX(n);
+        float sx = stringXAt(n, strikeFraction(n, P.ham), P.ham);
         float th = std::asin(std::clamp((hp + flight) / L, -0.3f, 0.9f));
         Mat34 hm;
         if (!upright) {
@@ -753,7 +753,7 @@ void Renderer3D::render(ID3D11RenderTargetView* rtv, int vx, int vy, int vw, int
         } else {
             // upright: shank stands vertical at the moment of contact; head swings toward the strings (+z)
             float thS = std::asin(std::clamp(flight / L, 0.0f, 0.9f));
-            float zStr = geo::kUpStringZ - (n < 20 ? 0.014f : 0.0f);
+            float zStr = geo::kUpStringZ - (n < geo::kUpBassKeys ? 0.014f : 0.0f);
             Mat34 swapYZ{};
             swapYZ.m[0][0] = 1; swapYZ.m[1][2] = 1; swapYZ.m[2][1] = 1;
             hm = PW * Mat34::translate(sx, upPivotY, zStr - hh) * swapYZ * Mat34::rotX(-(th - thS));
@@ -770,7 +770,7 @@ void Renderer3D::render(ID3D11RenderTargetView* rtv, int vx, int vy, int vw, int
                 line(PW.apply({sx, yb + 0.035f, zd}), PW.apply({sx, yb + 0.09f, zd}), 0.7f, 0.7f, 0.72f, 0.9f);
             } else {
                 // upright damper: felt pressed against the strings just above the strike line, lifts toward the player
-                float zStr = geo::kUpStringZ - (n < 20 ? 0.014f : 0.0f);
+                float zStr = geo::kUpStringZ - (n < geo::kUpBassKeys ? 0.014f : 0.0f);
                 float zf = zStr - 0.002f - dl * 0.010f;
                 float yd = geo::kUpHammerY + 0.045f;
                 float dx = stringXAt(n, strikeFraction(n, P.ham) * 0.6f, P.ham);
@@ -780,8 +780,8 @@ void Renderer3D::render(ID3D11RenderTargetView* rtv, int vx, int vy, int vw, int
             }
         }
         // strings (the displacement is real physics x gain, softly limited so neighbours never cross)
-        int ns = stringsForKey(n, P.str.stringsMode);
-        bool wound = n < 26;
+        int ns = stringsForKey(n, P.str.stringsMode, P.ham.pianoType);
+        bool wound = n < bassKeys(P.ham.pianoType);
         float cr = wound ? 0.75f : 0.78f, cg = wound ? 0.48f : 0.78f, cb = wound ? 0.26f : 0.8f;
         float glow = std::min(1.0f, lv * 0.15f);
         cr += (1 - cr) * glow * 0.6f; cg += (1 - cg) * glow * 0.5f; cb += (1 - cb) * glow * 0.2f;

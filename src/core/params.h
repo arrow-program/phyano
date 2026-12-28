@@ -149,7 +149,8 @@ struct OutputParams {
 // Revision of the built-in string/hammer scale design. Bump it whenever computeKeyPhysics changes what a key
 // radiates: a voicing table saved with another revision is recomputed instead of reused.
 //   1: grand string tensions after Chabassier et al. 2013 (monochords ~1.8 kN), plain-wire gauges from tension
-constexpr int kScaleRev = 1;
+//   2: grand = Steinway D (per-key lengths, gauges, tensions, hammers), upright = Steinway K-132
+constexpr int kScaleRev = 2;
 
 struct VoicingParams {
     bool  enabled = true;
