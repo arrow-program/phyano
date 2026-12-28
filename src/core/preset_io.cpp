@@ -162,6 +162,7 @@ void micsAt(Params& p, Vec3 l0, Vec3 l1, int pattern) {
 
 void uprightAgainstWall(Params& p) {
     p.ham.pianoType = PianoUpright;
+    p.dmp.lastDampedKey = 68;
     p.room.pianoYawDeg = 0;
     p.room.pianoX = p.room.W * 0.5f;
     p.room.pianoZ = p.room.D - geo::kUpBackZ - 0.12f;  // back of the cabinet ~12 cm from the wall

@@ -603,20 +603,78 @@ void Renderer3D::drawUprightCase(const Mat34& PW, const Params& P, const VisualF
         add(cube_, PW * Mat34::translate(c.x, c.y, c.z) * Mat34::scale(s.x, s.y, s.z), r, g, b, gl);
     };
     const float ebony[3] = {0.015f, 0.015f, 0.018f};
+    const float brass[3] = {0.85f, 0.65f, 0.30f};
+    const float spruce[3] = {0.76f, 0.58f, 0.35f};
     auto blk = [&](Vec3 c, Vec3 s, float gl = 0.9f) { box(c, s, ebony[0], ebony[1], ebony[2], gl); };
-    const float top = geo::kUpTopY, back = geo::kUpBackZ;
-    // side cheeks + key arms
-    for (float sx : {-0.755f, 0.755f}) {
-        blk({sx, top * 0.5f, back * 0.5f}, {0.03f, top, back});
-        blk({sx, 0.70f, -0.11f}, {0.05f, 0.10f, 0.22f});
-        add(cyl_, PW * between({sx * 0.95f, 0, -0.19f}, {sx * 0.95f, 0.65f, -0.19f}, 0.025f), ebony[0], ebony[1], ebony[2], 0.9f);
+    auto framedPanel = [&](float y0, float y1, float hw, float zFront, float depth, float fw) {
+        const float h = y1 - y0, yc = (y0 + y1) * 0.5f;
+        const float iw = 2.0f * (hw - fw), ih = h - 2.0f * fw;
+        const float zc = zFront + depth * 0.5f;
+        // outer rails and stiles
+        blk({0, y1 - fw * 0.5f, zc}, {2.0f * hw, fw, depth}, 0.95f);
+        blk({0, y0 + fw * 0.5f, zc}, {2.0f * hw, fw, depth}, 0.95f);
+        blk({-(hw - fw * 0.5f), yc, zc}, {fw, ih, depth}, 0.95f);
+        blk({+(hw - fw * 0.5f), yc, zc}, {fw, ih, depth}, 0.95f);
+        // subtle step moulding inside the frame opening
+        const float trim = 0.006f, zt = zFront + 0.011f;
+        box({0, y1 - fw - trim * 0.5f, zt}, {iw, trim, 0.006f}, 0.032f, 0.032f, 0.038f, 0.85f);
+        box({0, y0 + fw + trim * 0.5f, zt}, {iw, trim, 0.006f}, 0.032f, 0.032f, 0.038f, 0.85f);
+        box({-(hw - fw - trim * 0.5f), yc, zt}, {trim, ih - 2.0f * trim, 0.006f}, 0.032f, 0.032f, 0.038f, 0.85f);
+        box({+(hw - fw - trim * 0.5f), yc, zt}, {trim, ih - 2.0f * trim, 0.006f}, 0.032f, 0.032f, 0.038f, 0.85f);
+        // recessed centre panel
+        blk({0, yc, zFront + depth * 0.5f + 0.009f}, {iw, ih, depth * 0.8f}, 0.92f);
+    };
+    const float top = geo::kUpTopY, back = geo::kUpBackZ, halfW = geo::kUpHalfW;
+    const float sideT = 0.035f;
+    const float innerW = halfW - sideT;
+    const float innerFullW = 2.0f * innerW;
+
+    // side panels, rounded key arms, tapered front legs, capitals, brass casters and toe blocks
+    for (float sgn : {-1.0f, 1.0f}) {
+        const float sx = sgn * (halfW - sideT * 0.5f);
+        // side panel: outer face at +-kUpHalfW, thickness 0.035, z = 0..0.48
+        blk({sx, top * 0.5f, back * 0.5f}, {sideT, top, back}, 0.95f);
+        // key arm: z = -0.20..0.03, y = 0.62..0.80, front upper corner rounded in 3 steps
+        blk({sx, 0.68f, -0.085f}, {sideT, 0.12f, 0.23f}, 0.95f);       // y = 0.62..0.74, z = -0.20..0.03
+        blk({sx, 0.750f, -0.0833f}, {sideT, 0.020f, 0.2266f}, 0.95f);  // y = 0.74..0.76, z = -0.1966..0.03
+        blk({sx, 0.770f, -0.0774f}, {sideT, 0.020f, 0.2147f}, 0.95f);  // y = 0.76..0.78, z = -0.1847..0.03
+        blk({sx, 0.790f, -0.0670f}, {sideT, 0.020f, 0.1940f}, 0.95f);  // y = 0.78..0.80, z = -0.1640..0.03
+
+        // front leg at x = +-0.70, z = -0.165 (capital -> 3 tapered square tiers -> ferrule -> caster)
+        const float lx = sgn * 0.70f, lz = -0.165f;
+        blk({lx, 0.6075f, lz}, {0.075f, 0.025f, 0.070f}, 0.95f);  // capital, y = 0.595..0.620 (z in [-0.20, -0.13])
+        blk({lx, 0.511f, lz}, {0.065f, 0.168f, 0.065f}, 0.93f);   // upper tier
+        blk({lx, 0.342f, lz}, {0.055f, 0.170f, 0.055f}, 0.93f);   // middle tier
+        blk({lx, 0.174f, lz}, {0.045f, 0.168f, 0.045f}, 0.93f);   // lower tier
+        box({lx, 0.099f, lz}, {0.047f, 0.018f, 0.047f}, brass[0], brass[1], brass[2], 0.85f);  // lower brass collar
+        // toe block connecting leg bottom to the cabinet: height 0.07, width 0.075, z = -0.19..0.48
+        blk({lx, 0.055f, 0.145f}, {0.075f, 0.070f, 0.67f}, 0.92f);
+        // small brass caster under the front of the toe block (wheel touching y = 0)
+        box({lx, 0.017f, lz}, {0.026f, 0.010f, 0.026f}, brass[0], brass[1], brass[2], 0.85f);
+        add(cyl_, PW * between({lx - 0.010f, 0.0125f, lz}, {lx + 0.010f, 0.0125f, lz}, 0.0125f),
+            brass[0], brass[1], brass[2], 0.85f);
     }
-    // back frame (posts) and bottom
-    box({0, top * 0.5f, back - 0.015f}, {1.48f, top, 0.03f}, 0.25f, 0.17f, 0.10f, 0.15f);
-    blk({0, 0.03f, back * 0.5f}, {1.48f, 0.06f, back});
-    // keybed, key slip, fallboard
-    blk({0, 0.665f, 0.0f}, {1.48f, 0.05f, 0.34f});
-    blk({0, 0.705f, -0.152f}, {1.48f, 0.03f, 0.008f});
+
+    // back frame visible from the rear (5 spruce vertical posts + top/bottom rails behind the soundboard)
+    {
+        const float zPost = back - 0.025f;  // z = 0.43..0.48 (behind soundboard ribs at ~0.382)
+        box({0, 1.26f, zPost}, {innerFullW, 0.08f, 0.05f}, spruce[0], spruce[1], spruce[2], 0.22f);  // top rail
+        box({0, 0.04f, zPost}, {innerFullW, 0.08f, 0.05f}, spruce[0], spruce[1], spruce[2], 0.22f);  // bottom rail
+        for (int i = 0; i < 5; ++i) {
+            float px = -0.6925f + (1.385f * 0.25f) * i;
+            box({px, 0.65f, zPost}, {0.07f, 1.14f, 0.05f}, spruce[0], spruce[1], spruce[2], 0.22f);
+        }
+    }
+    // cabinet bottom board (behind plinth)
+    blk({0, 0.03f, (0.09f + back) * 0.5f}, {innerFullW, 0.06f, back - 0.09f});
+
+    // keybed, key slip and end cheek blocks
+    blk({0, 0.655f, -0.005f}, {innerFullW, 0.070f, 0.35f}, 0.92f);     // keybed: y = 0.62..0.69, z = -0.18..0.17
+    blk({0, 0.706f, -0.157f}, {innerFullW, 0.032f, 0.010f}, 0.94f);    // key slip: y = 0.69..0.722, z = -0.162..-0.152
+    for (float sgn : {-1.0f, 1.0f}) {
+        blk({sgn * 0.67025f, 0.7325f, -0.0625f}, {0.1145f, 0.085f, 0.185f}, 0.94f);  // key blocks flanking the keys
+    }
+
     // soundboard and ribs
     PlateRect pr = plateRect(PianoUpright);
     float yb0 = geo::kUpHammerY - (pr.z0 + pr.Lz - geo::kHammerZ), yb1 = geo::kUpHammerY - (pr.z0 - geo::kHammerZ);
@@ -636,48 +694,128 @@ void Renderer3D::drawUprightCase(const Mat34& PW, const Params& P, const VisualF
         add(cube_, PW * between({xa, yAt(xa), geo::kUpBoardZ + 0.012f}, {xb, yAt(xb), geo::kUpBoardZ + 0.012f}, 0.01f),
             0.62f, 0.45f, 0.25f, 0.2f);
     }
-    // cast-iron plate (gold): pressure-bar area, bottom hitch rail, struts
+
+    // cast-iron plate (gold): perimeter frame + struts aligned with string breaks (k=25|26, k=50|51)
     const float gold[3] = {0.72f, 0.58f, 0.28f};
     float zp = geo::kUpStringZ + 0.022f;
     box({0, 1.255f, zp}, {1.42f, 0.06f, 0.02f}, gold[0], gold[1], gold[2], 0.6f);
     box({0, 0.12f, zp}, {1.42f, 0.07f, 0.02f}, gold[0], gold[1], gold[2], 0.6f);
     for (float sx : {-0.70f, 0.70f}) box({sx, 0.69f, zp}, {0.04f, 1.18f, 0.02f}, gold[0], gold[1], gold[2], 0.6f);
-    for (float x0 : {-0.30f, 0.12f})
-        add(cube_, PW * between({x0, 0.16f, zp}, {x0 + 0.08f, 1.22f, zp}, 0.014f), gold[0], gold[1], gold[2], 0.6f);
-    // tuning pins (pin block area above the pressure bar)
-    for (int n = 0; n < kNumKeys; n += 3) {
+    auto plateStrut = [&](int kL, int kR) {
+        Vec3 aL = stringPointLocal(kL, 0, 0, P.ham), aR = stringPointLocal(kR, 0, 0, P.ham);
+        Vec3 bL = stringPointLocal(kL, 1, 0, P.ham), bR = stringPointLocal(kR, 1, 0, P.ham);
+        Vec3 a = (aL + aR) * 0.5f, b = (bL + bR) * 0.5f;
+        float dy = b.y - a.y;
+        if (std::fabs(dy) < 1e-4f) return;
+        float dxdy = (b.x - a.x) / dy;
+        float zNear = std::min({aL.z, aR.z, bL.z, bR.z});
+        const float wStrut = 0.018f, tStrut = 0.012f;
+        float zStrut = zNear - 0.022f;  // sits 0.016..0.028 m in front of the nearest string plane
+        float yTop = 1.255f, yBot = 0.12f;
+        Vec3 pTop = {a.x + dxdy * (yTop - a.y), yTop, zStrut};
+        Vec3 pBot = {a.x + dxdy * (yBot - a.y), yBot, zStrut};
+        Vec3 d = pTop - pBot;
+        float L = length(d);
+        if (L < 1e-4f) return;
+        Vec3 u = d * (1.0f / L);
+        Vec3 n = {u.y, -u.x, 0.0f};
+        Vec3 c = (pTop + pBot) * 0.5f;
+        Mat34 m{};
+        m.m[0][0] = n.x * wStrut; m.m[0][1] = u.x * L; m.m[0][2] = 0.0f;   m.m[0][3] = c.x;
+        m.m[1][0] = n.y * wStrut; m.m[1][1] = u.y * L; m.m[1][2] = 0.0f;   m.m[1][3] = c.y;
+        m.m[2][0] = 0.0f;         m.m[2][1] = 0.0f;    m.m[2][2] = tStrut; m.m[2][3] = c.z;
+        add(cube_, PW * m, gold[0], gold[1], gold[2], 0.6f);
+        // top and bottom lugs joining the raised strut back to the frame rails
+        box({pTop.x, yTop, (zStrut + zp) * 0.5f}, {wStrut, 0.030f, zp - zStrut}, gold[0], gold[1], gold[2], 0.6f);
+        box({pBot.x, yBot, (zStrut + zp) * 0.5f}, {wStrut, 0.035f, zp - zStrut}, gold[0], gold[1], gold[2], 0.6f);
+    };
+    plateStrut(25, 26);
+    plateStrut(50, 51);
+
+    // tuning pins: all keys and all strings, staggered in 3 rows
+    for (int n = 0; n < kNumKeys; ++n) {
+        int ns = stringsForKey(n, P.str.stringsMode, P.ham.pianoType);
         Vec3 a = stringPointLocal(n, 0, 0, P.ham);
-        box({a.x, std::min(1.285f, a.y + 0.03f), a.z - 0.004f}, {0.004f, 0.004f, 0.02f}, 0.75f, 0.75f, 0.78f, 0.9f);
+        float baseY = std::min(1.255f, a.y + 0.030f);
+        for (int s = 0; s < ns; ++s) {
+            float offX = (s - (ns - 1) * 0.5f) * 0.0045f;
+            int row = (n + s) % 3;
+            float px = std::clamp(a.x + offX, -0.68f, 0.68f);
+            float py = baseY + 0.014f * row;
+            add(cyl_, PW * between({px, py, zp - 0.005f}, {px, py, a.z - 0.014f}, 0.0028f), 0.75f, 0.75f, 0.78f, 0.9f);
+        }
     }
+
     // bridges (bass bridge is separate, lower left)
     for (int n = 0; n < kNumKeys; n += 2) {
         Vec3 b = stringPointLocal(n, 1, 0, P.ham);
         box({b.x, b.y, (b.z + geo::kUpBoardZ) * 0.5f}, {0.024f, 0.028f, geo::kUpBoardZ - b.z}, 0.40f, 0.25f, 0.13f, 0.2f);
     }
-    // pedals (pedal box at the floor)
+
+    // plinth (height 0.09) with central cutout and 3 brass pedals
     {
+        const float cutHW = 0.11f;
+        const float wingW = innerW - cutHW;
+        const float wingX = cutHW + wingW * 0.5f;
+        blk({-wingX, 0.045f, 0.095f}, {wingW, 0.090f, 0.030f}, 0.92f);  // left plinth
+        blk({+wingX, 0.045f, 0.095f}, {wingW, 0.090f, 0.030f}, 0.92f);  // right plinth
+        blk({0, 0.086f, 0.095f}, {cutHW * 2.0f, 0.008f, 0.030f}, 0.92f);  // lintel above cutout
+        blk({0, 0.0075f, 0.095f}, {cutHW * 2.0f, 0.015f, 0.030f}, 0.85f); // bottom sill
+        blk({0, 0.045f, 0.125f}, {cutHW * 2.0f, 0.090f, 0.030f}, 0.10f);  // recessed dark backing
+        box({0, 0.080f, 0.092f}, {cutHW * 2.0f - 0.004f, 0.004f, 0.016f}, 0.55f, 0.08f, 0.08f, 0.05f);  // cutout felt
+
         float pv[3] = {F ? F->soft : 0, F ? F->sost : 0, F ? F->sustain : 0};
         for (int i = 0; i < 3; ++i) {
             float ang = -0.12f * pv[i];
-            Mat34 m = PW * Mat34::translate(-0.065f + 0.065f * i, 0.07f, 0.06f) * Mat34::rotX(ang) * Mat34::translate(0, 0, -0.07f);
-            add(cube_, m * Mat34::scale(0.03f, 0.012f, 0.13f), 0.85f, 0.65f, 0.3f, 0.8f);
+            Mat34 m = PW * Mat34::translate(-0.065f + 0.065f * i, 0.055f, 0.095f) * Mat34::rotX(ang) * Mat34::translate(0, 0, -0.075f);
+            add(cube_, m * Mat34::scale(0.030f, 0.012f, 0.150f), brass[0], brass[1], brass[2], 0.85f);
         }
     }
+
     // bench
     blk({0, 0.5f, -0.62f}, {0.62f, 0.07f, 0.36f}, 0.6f);
     for (float sx : {-0.27f, 0.27f})
         for (float sz : {-0.77f, -0.47f}) add(cyl_, PW * between({sx, 0, sz}, {sx, 0.47f, sz}, 0.02f), ebony[0], ebony[1], ebony[2], 0.6f);
-    // removable panels: top lid (hinged at the back), upper front panel with music desk, knee board
+
+    // removable panels: bi-fold top lid, framed upper front panel + music desk, open fallboard, framed lower panel
     if (in.showLid) {
+        // bi-fold lid: hinge line at 0.17 from front (z = 0.0..0.48), keeping lidAngleDeg opening
+        const float lidW = 2.0f * halfW;
+        const float frontLen = 0.17f, rearLen = back - frontLen;
         float a = std::clamp(P.room.lidAngleDeg, 0.0f, 50.0f) * kPi / 180.0f;
+        float foldA = a > 0.001f ? kPi * std::min(1.0f, a / (20.0f * kPi / 180.0f)) : 0.0f;
         Mat34 lm = PW * Mat34::translate(0, top, back) * Mat34::rotX(a);
-        add(cube_, lm * Mat34::translate(0, 0.01f, -back * 0.5f - 0.02f) * Mat34::scale(1.54f, 0.02f, back + 0.04f), ebony[0], ebony[1], ebony[2], 0.95f);
-        blk({0, 1.05f, geo::kUpFrontZ}, {1.48f, 0.50f, 0.02f}, 0.95f);
-        blk({0, 0.91f, geo::kUpFrontZ - 0.04f}, {0.80f, 0.012f, 0.08f}, 0.9f);  // music desk ledge
-        blk({0, 0.78f, geo::kUpFrontZ - 0.01f}, {1.48f, 0.04f, 0.04f}, 0.95f);   // fallboard
-        blk({0, 0.34f, 0.10f}, {1.48f, 0.56f, 0.02f}, 0.95f);                      // knee board
+        // rear leaf (z_local = -rearLen..0)
+        add(cube_, lm * Mat34::translate(0, 0.01f, -rearLen * 0.5f) * Mat34::scale(lidW, 0.02f, rearLen),
+            ebony[0], ebony[1], ebony[2], 0.95f);
+        // front leaf hinged along z_local = -rearLen; stays flush when closed, folds back onto the rear leaf when open
+        float hingeY = 0.02f + 0.001f * (foldA / kPi);
+        Mat34 fm = lm * Mat34::translate(0, hingeY, -rearLen) * Mat34::rotX(foldA);
+        add(cube_, fm * Mat34::translate(0, -0.01f, -frontLen * 0.5f) * Mat34::scale(lidW, 0.02f, frontLen),
+            ebony[0], ebony[1], ebony[2], 0.95f);
+        add(cyl_, lm * between({-lidW * 0.5f + 0.01f, 0.021f, -rearLen}, {lidW * 0.5f - 0.01f, 0.021f, -rearLen}, 0.003f),
+            brass[0], brass[1], brass[2], 0.85f);
+
+        // upper front panel (recessed framed panel, frame width 0.06) + music desk (width 0.90)
+        framedPanel(0.775f, top, innerW, 0.020f, 0.020f, 0.060f);
+        blk({0, 0.908f, -0.0165f}, {0.90f, 0.016f, 0.077f}, 0.92f);  // music desk ledge: z = -0.055..0.022
+        blk({0, 0.921f, -0.050f}, {0.90f, 0.010f, 0.010f}, 0.92f);   // front lip
+        Mat34 mdm = PW * Mat34::translate(0, 0.916f, -0.022f) * Mat34::rotX(0.15f);
+        add(cube_, mdm * Mat34::translate(0, 0.105f, 0.0f) * Mat34::scale(0.88f, 0.21f, 0.010f),
+            ebony[0], ebony[1], ebony[2], 0.92f);
+
+        // open fallboard: rounded band standing behind the keys (z = 0.002..0.021)
+        blk({0, 0.798f, 0.012f}, {1.224f, 0.088f, 0.016f}, 0.95f);
+        blk({0, 0.798f, 0.004f}, {1.224f, 0.070f, 0.004f}, 0.95f);
+        add(cyl_, PW * between({-0.612f, 0.842f, 0.012f}, {0.612f, 0.842f, 0.012f}, 0.009f),
+            ebony[0], ebony[1], ebony[2], 0.95f);
+        add(cyl_, PW * between({-0.612f, 0.754f, 0.012f}, {0.612f, 0.754f, 0.012f}, 0.008f),
+            ebony[0], ebony[1], ebony[2], 0.95f);
+
+        // lower front panel (recessed framed panel, frame width 0.06)
+        framedPanel(0.09f, 0.62f, innerW, 0.080f, 0.020f, 0.060f);
     } else {
-        blk({0, top - 0.01f, back * 0.5f}, {1.54f, 0.02f, 0.06f}, 0.95f);  // only the lid's back strip
+        blk({0, top - 0.01f, back - 0.03f}, {2.0f * halfW, 0.02f, 0.06f}, 0.95f);  // only the lid's back strip
     }
 }
 
@@ -685,7 +823,7 @@ void Renderer3D::render(ID3D11RenderTargetView* rtv, int vx, int vy, int vw, int
     if (vw < 8 || vh < 8 || !in.p) return;
     const Params& P = *in.p;
     if (builtStrike_ != P.ham.strikePos || builtType_ != P.ham.pianoType) buildPianoMeshes(P.ham);
-    for (Mesh* m : {&cube_, &cyl_, &sphere_, &rim_, &board_, &lid_, &hamFelt_, &hamUnder_, &hamMold_, &bottom_, &plate_, &lidFlap_, &leg_, &ferrule_, &lyrePost_, &prop_, &benchLeg_, &pedal_, &cheek_, &fallboard_}) m->inst.clear();
+    for (Mesh* m : {&cube_, &cyl_, &sphere_, &rim_, &board_, &lid_, &hamFelt_, &hamUnder_, &hamMold_, &bottom_, &plate_, &lidFlap_, &leg_, &ferrule_, &lyrePost_, &prop_, &benchLeg_, &pedal_, &cheek_, &fallboard_, &bassBridge_, &longBridge_}) m->inst.clear();
     lines_.clear();
     const VisualFrame* F = in.f;
     Placement pl = placementFrom(P.room);
@@ -885,7 +1023,7 @@ void Renderer3D::render(ID3D11RenderTargetView* rtv, int vx, int vy, int vw, int
     ctx_->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     ctx_->VSSetShader(vs_.Get(), nullptr, 0);
     ctx_->PSSetShader(ps_.Get(), nullptr, 0);
-    for (Mesh* m : {&cube_, &cyl_, &sphere_, &rim_, &board_, &lid_, &hamFelt_, &hamUnder_, &hamMold_, &bottom_, &plate_, &lidFlap_, &leg_, &ferrule_, &lyrePost_, &prop_, &benchLeg_, &pedal_, &cheek_, &fallboard_}) {
+    for (Mesh* m : {&cube_, &cyl_, &sphere_, &rim_, &board_, &lid_, &hamFelt_, &hamUnder_, &hamMold_, &bottom_, &plate_, &lidFlap_, &leg_, &ferrule_, &lyrePost_, &prop_, &benchLeg_, &pedal_, &cheek_, &fallboard_, &bassBridge_, &longBridge_}) {
         size_t done = 0;
         while (done < m->inst.size()) {
             size_t cnt = std::min(m->inst.size() - done, (size_t)kMaxInst);

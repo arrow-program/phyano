@@ -80,9 +80,12 @@ private:
     Mesh cube_, cyl_, sphere_, rim_, board_, lid_;
     // grand casework (grand_case.cpp)
     Mesh bottom_, plate_, lidFlap_, leg_, ferrule_, lyrePost_, prop_, benchLeg_, pedal_, cheek_, fallboard_;
+    Mesh bassBridge_, longBridge_;
+    float bridgeStrike_ = -1.0f;
+    int bridgeType_ = -1;
     std::vector<phy::Vec2> inner_;
     static constexpr float kLidTh = 0.022f;
-    static constexpr float kFlapZ = 0.27f;   // the front flap of the lid folds back along this line
+    static constexpr float kFlapZ = 0.52f;   // the front flap of the lid folds back along this line
     void buildGrandMeshes();
     void drawGrandCase(const Mat34& PW, const phy::Params& P, const phy::VisualFrame* F, const SceneInput& in);
     void lathe(Mesh& m, const std::vector<phy::Vec2>& prof, int segs);

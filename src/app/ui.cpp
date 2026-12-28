@@ -537,7 +537,7 @@ static void drawRoomMap(App& app) {
         }
         if (drag < 0) {
             Vec3 l = pl.toLocal(toWorld(io.MousePos));
-            if (l.x > -0.9f && l.x < 0.9f && l.z > -0.3f && l.z < 2.3f) drag = 0;
+            if (l.x > -0.9f && l.x < 0.9f && l.z > -0.3f && l.z < 2.6f) drag = 0;
         }
     }
     if (drag >= 0 && ImGui::IsMouseDown(0)) {
@@ -1053,10 +1053,10 @@ static void presetBar(App& app) {
     app.simpleMode = mode == 0;
     ImGui::SameLine();
     int type = app.params.ham.pianoType;
-    const char* types[] = {tr("グランド"), tr("アップライト")};
+    const char* types[] = {tr("グランド: Steinway D (274 cm)"), tr("アップライト: Steinway K-132 (132 cm)")};
     ImGui::SetNextItemWidth(-1);
     if (ImGui::Combo("##type", &type, types, 2)) app.params.ham.pianoType = type;
-    tip(tr("ピアノの種類。弦長・響板・ハンマーの動き・音の放射方向・3D表示が切り替わります"));
+    tip(tr("ピアノの種類。公開されている寸法と弦の設計をもとにした独自のモデルで、メーカーとは関係ありません"));
 
     ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 120);
     if (ImGui::BeginCombo("##preset", tr(app.presetLabel.c_str()), ImGuiComboFlags_HeightLarge)) {

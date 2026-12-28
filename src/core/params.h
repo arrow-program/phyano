@@ -74,7 +74,7 @@ struct DamperParams {
     float t60Bass = 0.15f;           // decay time with damper resting on string [s]
     float t60Treble = 0.12f;
     float rampMs = 25.0f;            // felt contact time
-    int   lastDampedKey = 68;        // keys above this have no damper (F6 by default)
+    int   lastDampedKey = 70;        // keys above this have no damper (G6: Steinway D, 71 dampers)
     float pedalNoise = 1.0f;         // pedal mechanism: damper rail lifting / felts landing, una-corda shift
     bool operator==(const DamperParams&) const = default;
 };

@@ -2,14 +2,17 @@
 //
 // Sources
 //  [1] J. Chabassier, M. Durufle: Physical parameters for piano modeling, INRIA RT-0425 (2012), appendix A:
-//      speaking length, steel wire diameter, tension per string, strike point, hammer mass (C1 .. B7).
-//      Not in the table and extrapolated here: gauge and tension of A0-B0 (held at C1) and of C8.
+//      speaking length, steel wire diameter, tension per string, strike point, hammer mass, bridge point (C1 .. B7).
+//      Not in the table and extrapolated here: gauge, tension and bridge point of A0-B0 and of C8 (their lengths are
+//      quoted second-hand at forum.modartt.com id=12942).
+//      String counts 8 / 5 / 75: forum.modartt.com id=1650; last damper G6: yunspianoservice.com (10-2022).
 //      Checked: rho = 4 T / (pi d^2 (2 L f)^2) of the plain strings is 7.9e3 kg/m^3 (steel), and the 243 strings add
 //      up to 190 kN (the maker states 20 418 kg = 200 kN).
 //  [2] X. Boutillon, K. Ege, S. Paulello, arXiv:1210.3948 (2012), fig. 2: drawing of the soundboard with its rim, ribs
-//      and bridges. Outline and bridge curves were digitised from it (+-1 cm; scale from the rib lengths).
+//      and bridges. The outline was digitised from it (+-1 cm; scale from the rib lengths).
 //  [3] steinway.com, Model D: length 274 cm, width 156 cm, rim 3 1/4 in, soundboard 9 .. 6 mm.
-// Bridge x (key 0-6 and 52-87) is evenly spaced along the drawn curve. x is relative to the centre of the case.
+// Bridge x is x0 of [1], smoothed (given in 1 cm steps); it agrees with the drawing within 2-4 cm.
+// x is relative to the centre of the case.
 #pragma once
 #include "params.h"
 
@@ -56,14 +59,14 @@ inline constexpr float kTension[kNumKeys] = {
 
 // bridge pin, across the keyboard [m]
 inline constexpr float kBridgeX[kNumKeys] = {
-    -0.326f, -0.312f, -0.299f, -0.285f, -0.272f, -0.258f, -0.245f, -0.227f, -0.214f, -0.198f, -0.184f,
-    -0.171f, -0.159f, -0.147f, -0.136f, -0.126f, -0.116f, -0.107f, -0.099f, -0.090f, -0.519f, -0.496f,
-    -0.463f, -0.438f, -0.399f, -0.371f, -0.344f, -0.319f, -0.294f, -0.270f, -0.246f, -0.222f, -0.199f,
-    -0.176f, -0.154f, -0.133f, -0.112f, -0.092f, -0.073f, -0.055f, -0.037f, -0.020f, -0.004f, 0.012f,
-    0.027f, 0.042f, 0.056f, 0.071f, 0.084f, 0.098f, 0.111f, 0.124f, 0.140f, 0.157f, 0.173f,
-    0.190f, 0.206f, 0.223f, 0.239f, 0.256f, 0.272f, 0.289f, 0.305f, 0.322f, 0.336f, 0.351f,
-    0.365f, 0.380f, 0.395f, 0.409f, 0.424f, 0.439f, 0.453f, 0.468f, 0.483f, 0.497f, 0.512f,
-    0.527f, 0.541f, 0.556f, 0.571f, 0.585f, 0.600f, 0.615f, 0.629f, 0.644f, 0.659f, 0.673f,
+    -0.356f, -0.343f, -0.329f, -0.316f, -0.293f, -0.272f, -0.251f, -0.232f, -0.214f, -0.197f, -0.182f,
+    -0.167f, -0.154f, -0.142f, -0.131f, -0.122f, -0.113f, -0.106f, -0.100f, -0.095f, -0.487f, -0.463f,
+    -0.439f, -0.415f, -0.390f, -0.365f, -0.341f, -0.316f, -0.292f, -0.268f, -0.244f, -0.221f, -0.199f,
+    -0.177f, -0.155f, -0.134f, -0.113f, -0.093f, -0.074f, -0.055f, -0.036f, -0.018f, 0.000f, 0.018f,
+    0.035f, 0.052f, 0.069f, 0.085f, 0.101f, 0.117f, 0.134f, 0.149f, 0.165f, 0.181f, 0.197f,
+    0.213f, 0.229f, 0.245f, 0.261f, 0.276f, 0.292f, 0.308f, 0.324f, 0.340f, 0.356f, 0.372f,
+    0.388f, 0.404f, 0.419f, 0.435f, 0.450f, 0.465f, 0.481f, 0.495f, 0.510f, 0.524f, 0.538f,
+    0.552f, 0.566f, 0.579f, 0.592f, 0.605f, 0.618f, 0.631f, 0.643f, 0.656f, 0.668f, 0.678f,
 };
 
 // inside of the rim from the bass side round the tail to the treble cheek: x [m], z behind the strike line [m]

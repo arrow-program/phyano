@@ -29,8 +29,18 @@ New releases are offered at start-up. You can turn this off under Settings > Che
 | Room | A shoebox room solved with image sources: 7 octave bands, absorption per wall material, air absorption, and a temperature-dependent speed of sound. The late reverb is a statistical Eyring tail. The lid's reflection and shadowing are included |
 | Mics | Position, orientation and polar pattern (omni to figure-8) are adjustable. The impulse response is applied in real time by partitioned convolution. Three setups: separate L/R pair, single mono mic, or single XY stereo mic |
 
+## Instruments
+Both pianos follow real instruments. Phyano is an independent project: it is not affiliated with or endorsed by Steinway & Sons, and the names only say which published measurements were used.
+
+| | Grand: Steinway D (2.74 m) | Upright: Steinway K-132 (1.32 m) |
+|---|---|---|
+| String length, steel gauge, tension, hammer mass, striking point, bridge position | Per key, from measurements ([INRIA RT-0425](https://inria.hal.science/hal-00688679), 2012; A0–B0 and C8 extrapolated) | Only the longest string (118 cm), the break after 26 bass notes and the total tension (165 kN) are published. The rest is **interpolated** |
+| Strings | 243 (8 single, 5 double, then triple), 190 kN in total (the maker states 200 kN) | 228; the single / double split is a guess |
+| Outline | Digitised from a drawing of the soundboard ([arXiv:1210.3948](https://arxiv.org/abs/1210.3948), fig. 2), about ±1 cm | Published height, width and depth |
+| Not from the instrument | Felt stiffness (voiced by ear and against recordings), decay times, the rectangular soundboard plate, and the details of the case | The same |
+
 ## Comparison with recordings
-The model was calibrated against single notes of a Steinway Model B from the University of Iowa MIS collection (C2–C7 at pp/mf/ff). They were recorded in stereo in a small teaching studio, so they include some room sound, and they should not be matched too closely. Phyano is rendered dry and not normalised.
+The model was calibrated against single notes of a Steinway Model B from the University of Iowa MIS collection (C2–C7 at pp/mf/ff). They were recorded in stereo in a small teaching studio, so they include some room sound, and they should not be matched too closely. Phyano is rendered dry and not normalised. The table was measured before the grand took over the scale of the Model D.
 
 | Quantity | Recording | Phyano |
 |---|---|---|
@@ -97,18 +107,16 @@ This produces `build\phyano.exe` (GUI) and `build\phyano_cli.exe` (command line)
 ## Releasing
 Pushing a tag `vX.Y.Z` makes GitHub Actions build the app with that version and attach `phyano-X.Y.Z-win64.zip` to a new release. Installed copies then offer the update.
 
-## Grand case
-The case follows published dimensions:
-- key height about 73 cm
-- body height without legs about 40 cm
-- height with the lid closed about 1 m
-- width about 1.5 m
+## Casework
+Grand (Steinway D, 274 × 156 cm, 1.016 m closed):
+- The rim is a moulded cross-section swept along the digitised outline and runs on into the arms beside the keys.
+- The bass bridge and the long bridge follow the published bridge points. The bass strings cross above the tenor.
+- Cast-iron plate with agraffes, a capo bar and struts, and one tuning pin per string.
+- Two-part lid with prop stick, square tapered legs on twin brass casters, and a pedal lyre with two posts.
 
-Modelled details:
-- The rim is a moulded cross-section swept along the outline. The soundboard extends past the bridge into a broad, round tail.
-- The lid is in two parts: the front flap folds back. It has hinges and a prop stick.
-- The legs are turned, with brass ferrules and casters. The lyre has a turned post, a back brace and brass pedals.
-- The iron frame has its perimeter and tuning pins. The music desk, cheeks, fallboard and bench are also modelled.
+Upright (Steinway K-132, 132 × 152.5 × 68 cm): framed panels, folding lid, front legs on toe blocks, five back posts.
+
+Leg positions, strut count, music desk and other small parts have no published dimensions and are estimates.
 
 ## License
 GPL-3.0. See [LICENSE](LICENSE). Dear ImGui is MIT-licensed.
